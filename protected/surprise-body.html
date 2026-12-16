@@ -1,0 +1,947 @@
+  <!-- Top Navigation Bar -->
+  <header class="site-header" id="siteHeader">
+    <div class="nav-inner">
+      <a href="#opening" class="nav-brand" aria-label="Back to opening surprise">
+        <span class="nav-brand-heart">❤️</span>
+        <span class="nav-brand-text font-cursive">Wish For My Love</span>
+      </a>
+
+      <nav class="nav-links" id="navLinks" aria-label="Sections">
+        <a href="#memories" data-section="memories">Scrapbook</a>
+        <a href="#birthday-video" data-section="birthday-video">Video</a>
+        <a href="#timeline" data-section="timeline">Story</a>
+        <a href="#voice-message" data-section="voice-message">Voice</a>
+        <a href="#about-us" data-section="about-us">About Us</a>
+        <a href="#letter" data-section="letter">Letter</a>
+        <a href="#open-when" data-section="open-when">Open When</a>
+        <a href="#birthday-gift" data-section="birthday-gift">Gift</a>
+        <a href="#quiz" data-section="quiz">Quiz</a>
+        <a href="#countdown" data-section="countdown">Countdown</a>
+        <a href="#finale" data-section="finale">Finale</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="explore-pill" id="explorePill" title="How much of your surprise you've explored">
+          <span class="explore-dot"></span>
+          <span id="exploreProgressText">0% explored</span>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn music-btn"
+          id="musicToggleBtn"
+          aria-label="Play romantic background music"
+          aria-pressed="false"
+          title="Play / Pause romantic music"
+        >
+          <span class="music-bars" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span class="music-label">Music</span>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn mobile-menu-btn"
+          id="mobileMenuBtn"
+          aria-label="Open menu"
+          aria-expanded="false"
+        >
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav hidden" id="mobileNav">
+      <a href="#memories" class="mobile-nav-link">📸 Memory Scrapbook</a>
+      <a href="#birthday-video" class="mobile-nav-link">🎥 Birthday Video</a>
+      <a href="#timeline" class="mobile-nav-link">🫶 Our Little Story</a>
+      <a href="#voice-message" class="mobile-nav-link">🎙️ Voice Message</a>
+      <a href="#reasons" class="mobile-nav-link">❤️ Reasons Why I Love You</a>
+      <a href="#about-us" class="mobile-nav-link">💕 Nicknames, Jokes &amp; Songs</a>
+      <a href="#letter" class="mobile-nav-link">💌 Interactive Love Envelope</a>
+      <a href="#open-when" class="mobile-nav-link">🔒 Open When…</a>
+      <a href="#birthday-gift" class="mobile-nav-link">🎁 Birthday Gift Reveal</a>
+      <a href="#quiz" class="mobile-nav-link">🥰 Our Memories Quiz</a>
+      <a href="#countdown" class="mobile-nav-link">🎄 Birthday Countdown</a>
+      <a href="#dreams" class="mobile-nav-link">✨ Little Dreams</a>
+      <a href="#finale" class="mobile-nav-link">🎆 Final Love Experience</a>
+    </div>
+  </header>
+
+  <!-- Creator Studio Floating Bar (Hidden in Gift Export & Toggleable) -->
+  <aside class="creator-bar" id="creatorBar" aria-label="Creator customization controls">
+    <div class="creator-bar-inner">
+      <span class="creator-badge">✨ Creator Studio</span>
+      <div class="creator-controls">
+        <button type="button" class="studio-btn active" id="btnPreviewMode" title="View exactly what he will see">
+          👁️ Preview
+        </button>
+        <button type="button" class="studio-btn" id="btnEditMode" title="Toggle inline edit buttons on page">
+          ✏️ Inline Edit
+        </button>
+        <button type="button" class="studio-btn studio-btn--rose" id="btnOpenStudioHub" title="Open full no-code Content Upload Studio">
+          🎨 Edit My Website
+        </button>
+        <button type="button" class="studio-btn studio-btn--gold" id="btnSharePrivacy" title="Privacy, Passcode &amp; Publish for His Phone">
+          🎁 Publish &amp; Share
+        </button>
+        <button type="button" class="studio-btn studio-btn--icon" id="btnHideStudioBar" title="Hide this bar (tap footer link to reopen)">
+          ✕
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="mainContent">
+    <!-- =========================================================
+         1. OPENING SURPRISE
+         ========================================================= -->
+    <section id="opening" class="section opening-section" data-track-section>
+      <div class="opening-backdrop-ornaments" aria-hidden="true">
+        <span class="ornament ornament-star s1">✦</span>
+        <span class="ornament ornament-star s2">✧</span>
+        <span class="ornament ornament-star s3">✦</span>
+        <span class="ornament ornament-heart h1">♥</span>
+        <span class="ornament ornament-heart h2">♥</span>
+      </div>
+
+      <div class="container opening-container">
+        <div class="opening-pretitle pill-tag">🎄 25 December 2026 • A Christmas Birthday Gift</div>
+
+        <h1 class="opening-title font-serif" id="openingTitle">
+          To My Favorite Person ❤️
+        </h1>
+
+        <p class="opening-subtitle font-cursive" id="openingSubtitle">
+          A little world I created just for you…
+        </p>
+
+        <button
+          type="button"
+          class="edit-inline-btn editor-only"
+          data-edit-target="opening"
+          aria-label="Edit opening surprise text"
+        >
+          ✏️ Edit Opening Text
+        </button>
+
+        <!-- Interactive Glowing Gift Box / Sealed Letter -->
+        <div class="gift-stage" id="giftStage">
+          <div class="gift-halo" aria-hidden="true"></div>
+
+          <div class="gift-box" id="giftBox" role="button" tabindex="0" aria-label="Open your surprise">
+            <div class="gift-lid">
+              <div class="gift-bow">
+                <span class="bow-loop bow-left"></span>
+                <span class="bow-loop bow-right"></span>
+                <span class="bow-knot"></span>
+              </div>
+              <div class="gift-ribbon-h"></div>
+            </div>
+            <div class="gift-body">
+              <div class="gift-ribbon-v"></div>
+              <div class="gift-seal">💌</div>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-glow open-surprise-btn" id="openSurpriseBtn">
+            Open Your Surprise 💌
+          </button>
+        </div>
+
+        <!-- Revealed Opening Message -->
+        <div class="opening-reveal hidden" id="openingReveal">
+          <div class="reveal-card glass-card">
+            <div class="reveal-sparkles" aria-hidden="true">✨ 🎄 ❤️ 🎂 ✨</div>
+            <p class="reveal-message font-serif" id="openingRevealMessage">
+              Merry Christmas, my love… and Happy Birthday to the most special person in my life.
+            </p>
+            <div class="reveal-actions">
+              <button type="button" class="btn btn-gold btn-glow" id="beginStoryBtn">
+                Let's Begin Our Story ✨
+              </button>
+              <button type="button" class="btn btn-soft" id="openingMusicHintBtn">
+                🎵 Play Soft Background Music
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll-cue" id="scrollCue" aria-hidden="true">
+        <span>Scroll gently</span>
+        <div class="scroll-arrow">↓</div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         2. OUR MEMORY SCRAPBOOK
+         ========================================================= -->
+    <section id="memories" class="section" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Captured Moments</span>
+          <h2 class="section-title font-serif">Our Memory Scrapbook 📸</h2>
+          <p class="section-desc">
+            Swipe through our favorite photos, tap any picture to read the memory behind it, or explore our collage and video clips.
+          </p>
+        </div>
+
+        <div class="scrapbook-view-tabs" role="tablist" aria-label="Scrapbook view modes">
+          <button type="button" class="scrapbook-tab active" data-scrapbook-view="swipe" role="tab" aria-selected="true">✨ Swipe Cards</button>
+          <button type="button" class="scrapbook-tab" data-scrapbook-view="polaroid" role="tab" aria-selected="false">📸 Polaroid Board</button>
+          <button type="button" class="scrapbook-tab" data-scrapbook-view="collage" role="tab" aria-selected="false">🖼️ Photo Collage</button>
+          <button type="button" class="scrapbook-tab" data-scrapbook-view="videos" role="tab" aria-selected="false">🎬 Short Videos</button>
+        </div>
+
+        <div class="memories-toolbar">
+          <button type="button" class="btn btn-soft" id="startSlideshowBtn">
+            🎞️ Watch Photo Slideshow
+          </button>
+          <label class="btn btn-primary editor-only upload-label" for="photoUploadInput">
+            ➕ Upload Our Photos
+            <input type="file" id="photoUploadInput" accept="image/*" multiple hidden />
+          </label>
+          <label class="btn btn-soft editor-only upload-label" for="videoUploadInput">
+            🎬 Upload Short Video
+            <input type="file" id="videoUploadInput" accept="video/*" multiple hidden />
+          </label>
+        </div>
+
+        <!-- Dropzone for Creator Mode -->
+        <div class="photo-dropzone editor-only" id="photoDropzone">
+          <p>📷 Drag &amp; drop multiple photos here, or click <strong>"Upload Our Photos"</strong> above. Tap <strong>Edit My Website</strong> anytime to add dates, stories &amp; videos.</p>
+        </div>
+
+        <!-- Swipeable Scrapbook Deck -->
+        <div class="scrapbook-swipe-stage" id="scrapbookSwipeStage">
+          <div class="swipe-deck-wrapper">
+            <button type="button" class="swipe-arrow swipe-arrow--prev" id="swipePrevBtn" aria-label="Previous memory">‹</button>
+            <div class="swipe-card-container" id="swipeCardContainer"></div>
+            <button type="button" class="swipe-arrow swipe-arrow--next" id="swipeNextBtn" aria-label="Next memory">›</button>
+          </div>
+          <div class="swipe-hint">👈 Swipe or use arrows • Tap photo to flip for memory note 💌</div>
+          <div class="swipe-dots" id="swipeDots"></div>
+        </div>
+
+        <!-- Polaroid Board View -->
+        <div class="polaroid-grid hidden" id="polaroidGrid"></div>
+
+        <!-- Animated Photo Collage View -->
+        <div class="collage-grid hidden" id="collageGrid"></div>
+
+        <!-- Short Videos View -->
+        <div class="videos-panel hidden" id="videosPanel">
+          <div class="videos-grid" id="videosGrid"></div>
+        </div>
+
+        <!-- Special Keepsakes & Documents (PDFs, Letters, Voice Notes, Photos) -->
+        <div class="keepsakes-block" id="keepsakesBlock">
+          <div class="keepsakes-header">
+            <h3 class="keepsakes-heading font-serif">Special Keepsakes &amp; Documents 📄💌</h3>
+            <p class="keepsakes-sub">Letters, notes, PDFs, or extra keepsakes I saved for you.</p>
+            <label class="btn btn-primary btn-sm editor-only upload-label" for="docUploadInput">
+              📎 Upload Documents / Letters / PDFs
+              <input
+                type="file"
+                id="docUploadInput"
+                accept="image/*,application/pdf,.pdf,.txt,text/plain,audio/*"
+                multiple
+                hidden
+              />
+            </label>
+          </div>
+          <div class="keepsakes-grid" id="keepsakesGrid"></div>
+        </div>
+
+        <!-- Surprise Button #1 -->
+        <div class="surprise-inline-wrap" data-surprise-slot="0"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         2B. BIRTHDAY VIDEO ("A LITTLE VIDEO JUST FOR YOU")
+         ========================================================= -->
+    <section id="birthday-video" class="section section--tinted" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Made Just For Your Birthday</span>
+          <h2 class="section-title font-serif">A Little Video Just For You ❤️</h2>
+          <p class="section-desc" id="birthdayVideoSubtitle">
+            Press play whenever you're ready — every frame holds my heart for you.
+          </p>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <label class="btn btn-primary upload-label" for="birthdayVideoUploadInput">
+            🎥 Upload Your Birthday Video (.mp4)
+            <input type="file" id="birthdayVideoUploadInput" accept="video/mp4,.mp4" hidden />
+          </label>
+        </div>
+
+        <div class="birthday-video-card glass-card" id="birthdayVideoCard">
+          <div class="birthday-video-frame hidden" id="birthdayVideoFrame">
+            <video
+              id="birthdayVideoPlayer"
+              controls
+              playsinline
+              webkit-playsinline
+              preload="metadata"
+            ></video>
+            <div class="birthday-video-controls">
+              <button type="button" class="btn btn-gold btn-glow" id="birthdayVideoPlayBtn">
+                ▶️ Play Video ❤️
+              </button>
+            </div>
+          </div>
+          <div class="birthday-video-empty" id="birthdayVideoEmpty">
+            <div class="birthday-video-empty-icon">🎬❤️</div>
+            <p class="font-serif" style="font-size:1.35rem;margin:0 0 8px;">A special video is waiting to be added here</p>
+            <p style="margin:0;color:var(--cream-muted);font-size:0.92rem;">
+              In Creator Studio, upload an <code>.mp4</code> file or place <code>birthday-video.mp4</code> in <code>protected/media/</code>.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. OUR LOVE STORY TIMELINE
+         ========================================================= -->
+    <section id="timeline" class="section section--tinted" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Chapter By Chapter</span>
+          <h2 class="section-title font-serif">Our Little Story 🫶</h2>
+          <p class="section-desc">
+            Tap any moment below to open its story — every step that brought us here.
+          </p>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <button type="button" class="btn btn-primary" id="addTimelineBtn">
+            ➕ Add a Memory Moment
+          </button>
+        </div>
+
+        <div class="timeline-wrapper">
+          <div class="timeline-spine" aria-hidden="true"></div>
+          <div class="timeline-list" id="timelineList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3B. VOICE MESSAGE FROM ME
+         ========================================================= -->
+    <section id="voice-message" class="section" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Just My Voice For You</span>
+          <h2 class="section-title font-serif">A Voice Message From Me 🎙️</h2>
+          <p class="section-desc" id="voiceSectionCaption">
+            Listen to my voice whenever you miss me.
+          </p>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <button type="button" class="btn btn-primary" id="openVoiceRecorderBtn">
+            🎙️ Record or Upload Voice Message
+          </button>
+        </div>
+
+        <div class="voice-stage glass-card" id="voicePlayerStage"></div>
+
+        <!-- Surprise Button #2 -->
+        <div class="surprise-inline-wrap" data-surprise-slot="1"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. REASONS WHY I LOVE YOU
+         ========================================================= -->
+    <section id="reasons" class="section section--tinted" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">From My Heart To Yours</span>
+          <h2 class="section-title font-serif">100 Little Reasons Why I Love You ❤️</h2>
+          <p class="section-desc">
+            Tap each little heart card to reveal a reason. Even a hundred wouldn't be enough.
+          </p>
+        </div>
+
+        <div class="reasons-controls">
+          <div class="reasons-counter glass-pill" id="reasonsCounter">
+            💖 <span id="revealedReasonsCount">0</span> of <span id="totalReasonsCount">20</span> revealed
+          </div>
+          <div class="reasons-btns">
+            <button type="button" class="btn btn-soft btn-sm" id="revealAllReasonsBtn">✨ Reveal All</button>
+            <button type="button" class="btn btn-soft btn-sm" id="resetReasonsBtn">💌 Hide Again</button>
+            <button type="button" class="btn btn-primary btn-sm editor-only" id="addReasonBtn">➕ Add Reason</button>
+          </div>
+        </div>
+
+        <div class="reasons-grid" id="reasonsGrid"></div>
+
+        <!-- Surprise Button #3 -->
+        <div class="surprise-inline-wrap" data-surprise-slot="2"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4B. LITTLE THINGS ABOUT US (NICKNAMES, JOKES, WISHES, SONGS)
+         ========================================================= -->
+    <section id="about-us" class="section" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Our Little World</span>
+          <h2 class="section-title font-serif">Inside Jokes, Wishes &amp; Our Songs 💕</h2>
+          <p class="section-desc">
+            The cute nicknames, funny moments, birthday wishes, and songs that feel like us.
+          </p>
+        </div>
+
+        <div class="about-us-tabs" role="tablist" aria-label="Our little world categories">
+          <button type="button" class="about-tab active" data-about-tab="nicknames" role="tab">🥰 Cute Nicknames</button>
+          <button type="button" class="about-tab" data-about-tab="jokes" role="tab">😂 Funny Memories</button>
+          <button type="button" class="about-tab" data-about-tab="wishes" role="tab">🎂 Birthday Wishes</button>
+          <button type="button" class="about-tab" data-about-tab="songs" role="tab">🎵 Our Songs</button>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <button type="button" class="btn btn-primary btn-sm" id="editAboutUsBtn">
+            ✏️ Add / Edit in Studio
+          </button>
+        </div>
+
+        <div class="about-us-grid" id="aboutUsGrid"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         5. A LETTER FROM MY HEART
+         ========================================================= -->
+    <section id="letter" class="section section--tinted" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">A Letter From My Heart</span>
+          <h2 class="section-title font-serif" id="letterSectionTitle">Things I Don't Always Say… 💌</h2>
+          <p class="section-desc">
+            Break the wax seal and open the envelope to read what's in my heart.
+          </p>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <button type="button" class="btn btn-primary" id="editLetterBtn">
+            ✏️ Edit My Love Letter
+          </button>
+        </div>
+
+        <div class="envelope-stage" id="mainEnvelopeStage">
+          <div class="luxury-envelope" id="mainEnvelope" role="button" tabindex="0" aria-label="Open love letter envelope">
+            <div class="envelope-back"></div>
+            <div class="envelope-letter-preview">
+              <p class="font-cursive">For My Favorite Person…</p>
+            </div>
+            <div class="envelope-pocket"></div>
+            <div class="envelope-flap"></div>
+            <div class="wax-seal" aria-hidden="true">
+              <span>❤️</span>
+            </div>
+            <div class="envelope-tap-hint">Tap to open envelope ✨</div>
+          </div>
+
+          <!-- Opened Letter Paper -->
+          <article class="letter-paper hidden" id="letterPaper" aria-live="polite">
+            <div class="letter-paper-ornament">🎄 ✦ ❤️ ✦ 🎄</div>
+            <p class="letter-greeting font-cursive" id="letterGreeting">My dearest love,</p>
+            <div class="letter-body" id="letterBody"></div>
+            <p class="letter-closing font-cursive" id="letterClosing">Forever yours, with all my heart ❤️</p>
+
+            <div class="letter-actions">
+              <button type="button" class="btn btn-soft btn-sm hidden" id="skipLetterTypingBtn">
+                Show Full Letter ✨
+              </button>
+              <button type="button" class="btn btn-gold" id="readLetterAgainBtn">
+                Replay Letter ❤️
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6. LITTLE SURPRISE MESSAGES ("OPEN WHEN...")
+         ========================================================= -->
+    <section id="open-when" class="section" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Sealed Just For You</span>
+          <h2 class="section-title font-serif">Open When… 💝</h2>
+          <p class="section-desc">
+            Whenever you need a piece of my heart, unlock the envelope meant for that moment.
+          </p>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <button type="button" class="btn btn-primary" id="addOpenWhenBtn">
+            ➕ Add "Open When" Envelope
+          </button>
+        </div>
+
+        <div class="open-when-grid" id="openWhenGrid"></div>
+
+        <!-- Surprise Button #4 -->
+        <div class="surprise-inline-wrap" data-surprise-slot="3"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         6B. BIRTHDAY GIFT REVEAL
+         ========================================================= -->
+    <section id="birthday-gift" class="section section--tinted" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">25 December Surprise</span>
+          <h2 class="section-title font-serif" id="giftSectionTitle">Your Special Birthday Gift 🎁</h2>
+          <p class="section-desc" id="giftSectionPrompt">
+            Tap the wrapped gift box to unwrap your birthday surprise!
+          </p>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <button type="button" class="btn btn-primary" id="editGiftRevealBtn">
+            🎁 Customize Birthday Gift Box
+          </button>
+        </div>
+
+        <div class="birthday-gift-stage" id="birthdayGiftStage">
+          <div class="bday-gift-box" id="bdayGiftBox" role="button" tabindex="0" aria-label="Unwrap your birthday gift">
+            <div class="bday-gift-glow" aria-hidden="true"></div>
+            <div class="bday-gift-lid">
+              <div class="bday-gift-bow">
+                <span></span><span></span><i></i>
+              </div>
+            </div>
+            <div class="bday-gift-body">
+              <div class="bday-gift-ribbon"></div>
+              <div class="bday-gift-tag">For You ❤️</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-gold btn-glow" id="unwrapGiftBtn">
+            Unwrap My Birthday Gift 🎁✨
+          </button>
+
+          <div class="bday-gift-reveal hidden" id="bdayGiftReveal"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         7. OUR CUTE COUPLE QUIZ
+         ========================================================= -->
+    <section id="quiz" class="section" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Just For Fun &amp; Smiles</span>
+          <h2 class="section-title font-serif">Our Memories Quiz 🥰</h2>
+          <p class="section-desc">
+            No pressure and no wrong answers in love — just a little trip down our sweet memories.
+          </p>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <button type="button" class="btn btn-primary" id="editQuizBtn">
+            ✏️ Add / Edit Quiz &amp; Reward
+          </button>
+        </div>
+
+        <div class="quiz-card glass-card" id="quizContainer"></div>
+
+        <!-- Surprise Button #5 -->
+        <div class="surprise-inline-wrap" data-surprise-slot="4"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         8. A SPECIAL CHRISTMAS BIRTHDAY COUNTDOWN
+         ========================================================= -->
+    <section id="countdown" class="section section--tinted countdown-section" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">25 December 2026</span>
+          <h2 class="section-title font-serif">A Special Christmas Birthday Countdown 🎄</h2>
+          <p class="section-desc">
+            Counting every second until the world celebrates the day you were born.
+          </p>
+        </div>
+
+        <div class="editor-only countdown-test-toggle">
+          <label class="toggle-chip">
+            <input type="checkbox" id="previewBirthdayZeroToggle" />
+            <span>Preview Birthday Day Celebration (Zero State)</span>
+          </label>
+        </div>
+
+        <div class="countdown-stage glass-card" id="countdownStage">
+          <div class="countdown-lights-bar" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+
+          <div class="countdown-grid" id="countdownGrid">
+            <div class="time-box">
+              <span class="time-val" id="cdDays">00</span>
+              <span class="time-label">Days</span>
+            </div>
+            <div class="time-box">
+              <span class="time-val" id="cdHours">00</span>
+              <span class="time-label">Hours</span>
+            </div>
+            <div class="time-box">
+              <span class="time-val" id="cdMinutes">00</span>
+              <span class="time-label">Minutes</span>
+            </div>
+            <div class="time-box">
+              <span class="time-val" id="cdSeconds">00</span>
+              <span class="time-label">Seconds</span>
+            </div>
+          </div>
+
+          <div class="countdown-celebration hidden" id="countdownCelebration">
+            <div class="celebration-icons">🎄🎂❤️✨</div>
+            <h3 class="font-cursive celebration-text">
+              Today is your day, my love! Happy Birthday! ❤️🎂
+            </h3>
+            <p class="celebration-sub">Merry Christmas &amp; the happiest birthday to my whole world.</p>
+          </div>
+
+          <div style="margin-top:22px;">
+            <button type="button" class="btn btn-soft btn-sm" id="celebrateMagicBtn">
+              🎆 Launch Christmas Birthday Magic
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         9. OUR FUTURE DREAMS
+         ========================================================= -->
+    <section id="dreams" class="section" data-track-section>
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Looking Ahead Together</span>
+          <h2 class="section-title font-serif">Little Dreams I Have With You ✨</h2>
+          <p class="section-desc">
+            All the quiet mornings, loud laughter, and unforgettable chapters still waiting for us.
+          </p>
+        </div>
+
+        <div class="section-edit-actions editor-only">
+          <button type="button" class="btn btn-primary" id="addDreamBtn">
+            ➕ Add a Dream
+          </button>
+        </div>
+
+        <div class="dreams-grid" id="dreamsGrid"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         10. FINAL LOVE EXPERIENCE
+         ========================================================= -->
+    <section id="finale" class="section section--tinted finale-section" data-track-section>
+      <div class="container finale-container">
+        <div class="finale-card glass-card">
+          <div class="finale-stars" aria-hidden="true">✨ 🎄 ❤️ 🌟 ✨</div>
+
+          <blockquote class="finale-quote font-serif" id="finaleQuote">
+            "If I could give you one gift that lasts forever, it would be the ability to see yourself through my eyes. You would finally understand how special, beautiful, and precious you are to me."
+          </blockquote>
+
+          <div class="finale-divider" aria-hidden="true">
+            <span></span><i>♥</i><span></span>
+          </div>
+
+          <h2 class="finale-heading font-cursive" id="finaleHeading">
+            Happy Birthday, my love. ❤️
+          </h2>
+
+          <p class="finale-subtext" id="finaleSubtext">
+            You are one of the most beautiful blessings in my life. Thank you for being you. I love you more than words can explain.
+          </p>
+
+          <button
+            type="button"
+            class="edit-inline-btn editor-only"
+            data-edit-target="finale"
+          >
+            ✏️ Edit Final Message &amp; Final Screen
+          </button>
+
+          <div class="finale-action-group">
+            <button type="button" class="btn btn-soft" id="oneLastSurpriseBtn">
+              One Last Little Note 🎁
+            </button>
+            <button type="button" class="btn btn-gold btn-glow btn-lg" id="finalLoveExperienceBtn">
+              You reached the end, but not my love ❤️
+            </button>
+          </div>
+
+          <div class="hidden-surprise-box hidden" id="hiddenSurpriseBox">
+            <div class="hidden-surprise-inner">
+              <span class="surprise-sparkle">🎆 ❤️ 🎄</span>
+              <p class="hidden-surprise-text font-cursive" id="hiddenSurpriseText"></p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="site-footer">
+          <p>Made with endless love for 25 December 2026 ❤️</p>
+          <button type="button" class="footer-creator-trigger" id="footerCreatorTrigger">
+            ✨ Creator Studio
+          </button>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- Back to Top Button -->
+  <button type="button" class="back-to-top hidden" id="backToTopBtn" aria-label="Back to top" title="Back to top">
+    ↑
+  </button>
+
+  <!-- =========================================================
+       MODALS (LIGHTBOX, SLIDESHOW, OPEN-WHEN READER, EDITORS, SHARE)
+       ========================================================= -->
+
+  <!-- Photo Lightbox & Slideshow Modal -->
+  <div class="modal-overlay hidden" id="photoModal" role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <div class="modal-card modal-card--photo">
+      <button type="button" class="modal-close" data-close-modal="photoModal" aria-label="Close photo viewer">✕</button>
+      <div class="photo-modal-stage">
+        <button type="button" class="photo-nav photo-nav--prev" id="photoPrevBtn" aria-label="Previous photo">‹</button>
+        <img id="photoModalImg" src="" alt="Memory photo" />
+        <button type="button" class="photo-nav photo-nav--next" id="photoNextBtn" aria-label="Next photo">›</button>
+      </div>
+      <div class="photo-modal-meta">
+        <div class="photo-modal-date" id="photoModalDate"></div>
+        <h3 class="photo-modal-caption font-serif" id="photoModalCaption"></h3>
+        <p class="photo-modal-note font-cursive" id="photoModalNote"></p>
+        <div class="slideshow-controls" id="slideshowControls">
+          <button type="button" class="btn btn-soft btn-sm" id="toggleSlideshowPlayBtn">⏸️ Pause Slideshow</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Open When Envelope Modal -->
+  <div class="modal-overlay hidden" id="openWhenModal" role="dialog" aria-modal="true" aria-labelledby="openWhenModalTitle">
+    <div class="modal-card modal-card--letter">
+      <button type="button" class="modal-close" data-close-modal="openWhenModal" aria-label="Close message">✕</button>
+      <div class="open-when-modal-seal">💌</div>
+      <h3 class="open-when-modal-title font-serif" id="openWhenModalTitle"></h3>
+      <div class="open-when-modal-body" id="openWhenModalBody"></div>
+      <p class="open-when-modal-sign font-cursive">Always thinking of you ❤️</p>
+    </div>
+  </div>
+
+  <!-- Keepsake / Document Viewer Modal -->
+  <div class="modal-overlay hidden" id="keepsakeModal" role="dialog" aria-modal="true" aria-labelledby="keepsakeModalTitle">
+    <div class="modal-card modal-card--keepsake">
+      <button type="button" class="modal-close" data-close-modal="keepsakeModal" aria-label="Close keepsake">✕</button>
+      <h3 class="font-serif editor-modal-title" id="keepsakeModalTitle">Special Keepsake</h3>
+      <p class="keepsake-modal-note font-cursive" id="keepsakeModalNote"></p>
+      <div class="keepsake-viewer" id="keepsakeViewer"></div>
+      <div class="keepsake-modal-actions">
+        <a class="btn btn-soft btn-sm" id="keepsakeDownloadLink" download="">⬇️ Download File</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Form Editor Modal -->
+  <div class="modal-overlay hidden" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="editorModalTitle">
+    <div class="modal-card modal-card--editor">
+      <button type="button" class="modal-close" data-close-modal="editorModal" aria-label="Close editor">✕</button>
+      <h3 class="font-serif editor-modal-title" id="editorModalTitle">Edit</h3>
+      <form id="editorModalForm" class="editor-form"></form>
+    </div>
+  </div>
+
+  <!-- Share, Privacy & Audio Settings Modal -->
+  <div class="modal-overlay hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card modal-card--share">
+      <button type="button" class="modal-close" data-close-modal="shareModal" aria-label="Close share settings">✕</button>
+      <h3 class="font-serif editor-modal-title" id="shareModalTitle">🎁 Privacy, Music &amp; Sharing</h3>
+
+      <div class="share-tabs">
+        <button type="button" class="share-tab active" data-share-tab="export">🎁 Export Private Gift</button>
+        <button type="button" class="share-tab" data-share-tab="privacy">🔐 Passcode &amp; Privacy</button>
+        <button type="button" class="share-tab" data-share-tab="music">🎵 Custom Music</button>
+        <button type="button" class="share-tab" data-share-tab="backup">💾 Backup &amp; Reset</button>
+      </div>
+
+      <!-- Tab: Export -->
+      <div class="share-panel" data-share-panel="export">
+        <div class="privacy-notice">
+          <strong>🔒 Private by Default:</strong> Your photos, documents, letters, and edits stay only on your device until you package or upload them for your partner.
+        </div>
+        <div class="music-settings-status glass-card" id="shareReadinessSummary"></div>
+        <p class="share-desc">
+          To make sure <strong>your partner can see all your uploaded photos, documents, and custom text</strong> from any phone or link, export a partner-ready build below (all editor buttons are hidden automatically):
+        </p>
+        <div class="share-action-stack">
+          <button type="button" class="btn btn-gold btn-glow hidden" id="publishLocalFolderBtn">
+            🚀 Save Partner-Ready Folder (For Netlify / GitHub)
+          </button>
+          <button type="button" class="btn btn-primary" id="exportPartnerZipBtn">
+            🌐 Download Ready-to-Deploy Website (.zip)
+          </button>
+          <button type="button" class="btn btn-soft" id="exportPrivateHtmlBtn">
+            💝 Download Single Gift File (Wish-For-My-Love.html)
+          </button>
+          <button type="button" class="btn btn-soft hidden" id="copyShareLinkBtn">
+            🔗 Copy Site Link
+          </button>
+        </div>
+        <div class="hosting-tips">
+          <h4>How to publish so your boyfriend sees everything on his phone (No Coding):</h4>
+          <ol style="margin:6px 0 0;padding-left:18px;line-height:1.55;">
+            <li><strong>Finish adding your photos, videos, voice notes &amp; messages</strong> inside <em>Edit My Website</em>, then preview with <em>Preview Mode</em>.</li>
+            <li>Click <strong>Download Ready-to-Deploy Website (.zip)</strong> (or <strong>Save Partner-Ready Folder</strong> when using <code>Start-Website.bat</code>). Everything you uploaded is automatically packaged inside a <code>media/</code> folder so videos &amp; voice messages load fast on iPhone &amp; Android!</li>
+            <li>Go to <strong>app.netlify.com/drop</strong> (free, no coding needed) and drag &amp; drop the unzipped folder. You get a private link in 10 seconds to send to his phone!</li>
+            <li><strong>Alternative (No Internet Hosting):</strong> Click <em>Download Single Gift File (Wish-For-My-Love.html)</em> and send that file via WhatsApp/Drive (best for photos, voice notes &amp; text without large videos).</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Tab: Passcode & Privacy -->
+      <div class="share-panel hidden" data-share-panel="privacy">
+        <p class="share-desc">
+          Add an optional secret passcode (like your anniversary, his birthday <code>2512</code>, or his cute nickname) so only he can unlock the surprise if you host the link online.
+        </p>
+        <form id="passcodeSettingsForm" class="editor-form">
+          <label class="toggle-chip">
+            <input type="checkbox" id="enablePasscodeCheckbox" />
+            <span>Require a secret passcode to open the website</span>
+          </label>
+          <div class="form-group">
+            <label for="setPasscodeValue">Secret Passcode</label>
+            <input type="text" id="setPasscodeValue" class="input-field" placeholder="e.g., 2512 or sweetheart" />
+          </div>
+          <div class="form-group">
+            <label for="setPasscodeHint">Hint for him (optional)</label>
+            <input type="text" id="setPasscodeHint" class="input-field" placeholder="e.g., Your birthday (DDMM) ❤️" />
+          </div>
+          <button type="submit" class="btn btn-primary">Save Passcode Settings</button>
+        </form>
+      </div>
+
+      <!-- Tab: Custom Music -->
+      <div class="share-panel hidden" data-share-panel="music">
+        <p class="share-desc">
+          Right now, the site includes a gentle built-in music-box Christmas lullaby (no external links needed). You can also upload your own special song (<code>.mp3</code>, <code>.m4a</code>, or <code>.wav</code>) saved privately in your browser.
+        </p>
+        <div class="music-settings-status glass-card" id="musicSettingsStatus">
+          Using: <strong>Built-in Romantic Music Box Lullaby</strong>
+        </div>
+        <div class="share-action-stack">
+          <label class="btn btn-primary upload-label" for="customAudioInput">
+            🎵 Upload Your Song (.mp3 / .m4a / .wav)
+            <input type="file" id="customAudioInput" accept="audio/*" hidden />
+          </label>
+          <button type="button" class="btn btn-soft hidden" id="removeCustomAudioBtn">
+            Revert to Built-in Lullaby
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab: Backup & Reset -->
+      <div class="share-panel hidden" data-share-panel="backup">
+        <p class="share-desc">
+          Save a backup of all your text customizations, or restore defaults if you'd like to start fresh.
+        </p>
+        <div class="share-action-stack">
+          <button type="button" class="btn btn-soft" id="exportJsonBackupBtn">
+            💾 Export Text Backup (.json)
+          </button>
+          <label class="btn btn-soft upload-label" for="importJsonBackupInput">
+            📂 Import Backup (.json)
+            <input type="file" id="importJsonBackupInput" accept="application/json,.json" hidden />
+          </label>
+          <button type="button" class="btn btn-danger" id="resetAllDataBtn">
+            🔄 Reset Everything to Default Sample
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Surprise Button Reveal Modal -->
+  <div class="modal-overlay hidden" id="surpriseModal" role="dialog" aria-modal="true" aria-labelledby="surpriseModalTitle">
+    <div class="modal-card modal-card--surprise">
+      <button type="button" class="modal-close" data-close-modal="surpriseModal" aria-label="Close surprise">✕</button>
+      <div class="surprise-modal-emoji" id="surpriseModalEmoji">💌</div>
+      <h3 class="font-serif surprise-modal-title" id="surpriseModalTitle"></h3>
+      <div class="surprise-modal-media hidden" id="surpriseModalMedia"></div>
+      <p class="surprise-modal-message" id="surpriseModalMessage"></p>
+      <button type="button" class="btn btn-gold btn-sm" data-close-modal="surpriseModal">Keep Smiling ❤️</button>
+    </div>
+  </div>
+
+  <!-- Full-Screen Final Love Experience Overlay -->
+  <div class="final-love-overlay hidden" id="finalLoveOverlay" role="dialog" aria-modal="true" aria-labelledby="finalOverlayTitle">
+    <div class="final-love-stars" aria-hidden="true">✦ ✧ ❤️ 🎄 ✨ ✧ ✦</div>
+    <div class="final-love-card glass-card">
+      <div class="final-love-heart-ring" aria-hidden="true">❤️</div>
+      <h2 class="font-cursive final-love-title" id="finalOverlayTitle">Happy Birthday, My Favorite Person ❤️</h2>
+      <p class="final-love-message font-serif" id="finalOverlayMessage"></p>
+      <div class="final-love-actions">
+        <button type="button" class="btn btn-gold btn-glow" id="finalOverlayReplayBtn">
+          ✨ Celebrate Again
+        </button>
+        <button type="button" class="btn btn-soft" id="finalOverlayCloseBtn">
+          Back to Our Story ❤️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personal Content Upload Studio Modal (No-Code Hub) -->
+  <div class="modal-overlay hidden" id="studioHubModal" role="dialog" aria-modal="true" aria-labelledby="studioHubTitle">
+    <div class="modal-card modal-card--studio">
+      <button type="button" class="modal-close" data-close-modal="studioHubModal" aria-label="Close Studio">✕</button>
+      <div class="studio-hub-header">
+        <div>
+          <span class="studio-hub-kicker">Personal Content Upload Studio</span>
+          <h3 class="font-serif studio-hub-title" id="studioHubTitle">Edit My Website ✨</h3>
+        </div>
+        <div class="studio-hub-header-actions">
+          <button type="button" class="btn btn-soft btn-sm" id="studioPreviewSiteBtn">👁️ Preview Website</button>
+          <button type="button" class="btn btn-gold btn-sm" id="studioGoPublishBtn">🎁 Publish for His Phone</button>
+        </div>
+      </div>
+
+      <div class="studio-layout">
+        <nav class="studio-sidebar" id="studioTabsNav" aria-label="Studio sections">
+          <button type="button" class="studio-nav-btn active" data-studio-tab="photos">📸 Our Pictures</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="videos">🎬 Short Videos</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="voice">🎙️ Voice Messages</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="dates">📅 Memorable Dates</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="letters">💌 Love Letters</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="nicknames">🥰 Cute Nicknames</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="jokes">😂 Funny Memories</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="songs">🎵 Favorite Songs</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="wishes">🎂 Birthday Wishes</button>
+          <button type="button" class="studio-nav-btn" data-studio-tab="interactive">🎁 Gift, Quiz &amp; Surprises</button>
+        </nav>
+
+        <div class="studio-content" id="studioTabContent"></div>
+      </div>
+    </div>
+  </div>
+

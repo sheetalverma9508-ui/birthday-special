@@ -8,6 +8,22 @@
   var openedEnvelopes = new Set();
   var visitedSections = new Set(["opening"]);
 
+  // Scrapbook & About Us views
+  var scrapbookView = "swipe"; // swipe | polaroid | collage | videos
+  var swipeIndex = 0;
+  var aboutTab = "nicknames"; // nicknames | jokes | wishes | songs
+
+  // Letter typing state
+  var letterTypingTimer = null;
+  var isLetterTyping = false;
+
+  // Voice message player state
+  var voiceRuntime = {
+    activeIdx: 0,
+    audioEl: null,
+    isPlaying: false
+  };
+
   // Quiz runtime state
   var quizState = {
     index: 0,
@@ -81,6 +97,10 @@
      PASSCODE GATE
      ========================================================= */
   function initPasscodeGate() {
+    // When delivered behind server-side date & secret code gate, skip client-side duplicate gate
+    if (typeof global.__SERVER_VIDEO_INFO__ !== "undefined") {
+      return;
+    }
     var privacy = state.privacy || {};
     var gate = $("passcodeGate");
     if (!gate) return;
@@ -159,9 +179,148 @@
   }
 
   /* =========================================================
-     2. PHOTO MEMORIES
+     2. OUR MEMORY SCRAPBOOK (SWIPE DECK, POLAROID, COLLAGE, VIDEOS)
      ========================================================= */
+  function switchScrapbookView(view) {
+    scrapbookView = view || "swipe";
+    document.querySelectorAll("[data-scrapbook-view]").forEach(function (tab) {
+      var active = tab.getAttribute("data-scrapbook-view") === scrapbookView;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    $("scrapbookSwipeStage").classList.toggle("hidden", scrapbookView !== "swipe");
+    $("polaroidGrid").classList.toggle("hidden", scrapbookView !== "polaroid");
+    $("collageGrid").classList.toggle("hidden", scrapbookView !== "collage");
+    $("videosPanel").classList.toggle("hidden", scrapbookView !== "videos");
+  }
+
+  function renderSwipeDeck() {
+    var container = $("swipeCardContainer");
+    var dotsEl = $("swipeDots");
+    if (!container || !dotsEl) return;
+    var photos = state.photos || [];
+    container.innerHTML = "";
+    dotsEl.innerHTML = "";
+
+    if (!photos.length) {
+      container.innerHTML = '<div class="glass-card" style="padding:36px 20px;">Upload photos in Edit My Website to start your scrapbook! 📸</div>';
+      return;
+    }
+
+    if (swipeIndex < 0) swipeIndex = photos.length - 1;
+    if (swipeIndex >= photos.length) swipeIndex = 0;
+    var photo = photos[swipeIndex];
+
+    var card = document.createElement("div");
+    card.className = "swipe-flip-card";
+    card.innerHTML =
+      '<div class="swipe-face swipe-face--front">' +
+      '<div class="swipe-photo-wrap"><img src="' + escapeHtml(photo.src) + '" alt="' + escapeHtml(photo.caption) + '" /></div>' +
+      '<div class="swipe-front-meta">' +
+      (photo.date ? '<div class="polaroid-date">' + escapeHtml(photo.date) + "</div>" : "") +
+      '<h3 class="polaroid-caption">' + escapeHtml(photo.caption) + "</h3>" +
+      '<p class="polaroid-note" style="font-size:1.15rem;">Tap card to read memory 💌</p>' +
+      "</div></div>" +
+      '<div class="swipe-face swipe-face--back">' +
+      '<div class="polaroid-date">' + escapeHtml(photo.date || "Our Special Memory") + "</div>" +
+      '<h3 class="polaroid-caption" style="font-size:1.5rem;">' + escapeHtml(photo.caption) + "</h3>" +
+      '<p class="swipe-back-note">' + escapeHtml(photo.note || "One of my favorite moments with you ❤️") + "</p>" +
+      '<button type="button" class="btn btn-primary btn-sm" id="swipeOpenFullBtn">🔍 View Full Photo</button>' +
+      "</div>";
+
+    card.addEventListener("click", function (e) {
+      if (e.target.closest("#swipeOpenFullBtn")) {
+        e.stopPropagation();
+        openPhotoLightbox(swipeIndex, false);
+        return;
+      }
+      card.classList.toggle("is-flipped");
+    });
+
+    container.appendChild(card);
+
+    photos.forEach(function (_, i) {
+      var dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "swipe-dot" + (i === swipeIndex ? " active" : "");
+      dot.setAttribute("aria-label", "Photo " + (i + 1));
+      dot.addEventListener("click", function () {
+        swipeIndex = i;
+        renderSwipeDeck();
+      });
+      dotsEl.appendChild(dot);
+    });
+  }
+
+  function renderCollage() {
+    var grid = $("collageGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    (state.photos || []).forEach(function (photo, idx) {
+      var tile = document.createElement("div");
+      tile.className = "collage-tile";
+      tile.innerHTML =
+        '<img src="' + escapeHtml(photo.src) + '" alt="' + escapeHtml(photo.caption) + '" loading="lazy" />' +
+        '<div class="collage-caption-bar">' +
+        "<strong>" + escapeHtml(photo.caption) + "</strong>" +
+        (photo.note ? "<span>" + escapeHtml(photo.note) + "</span>" : "") +
+        "</div>";
+      tile.addEventListener("click", function () {
+        openPhotoLightbox(idx, false);
+      });
+      grid.appendChild(tile);
+    });
+  }
+
+  function renderVideos() {
+    var grid = $("videosGrid");
+    if (!grid) return;
+    var videos = state.videos || [];
+    grid.innerHTML = "";
+
+    if (!videos.length) {
+      grid.innerHTML =
+        '<div class="glass-card" style="grid-column:1/-1;padding:30px 20px;text-align:center;">' +
+        '<p style="margin:0;color:var(--cream-muted);">No short videos added yet. Upload cute clips in <strong>Edit My Website → Short Videos</strong>! 🎬</p>' +
+        "</div>";
+      return;
+    }
+
+    videos.forEach(function (vid, idx) {
+      var card = document.createElement("div");
+      card.className = "video-memory-card";
+      card.innerHTML =
+        '<video controls playsinline preload="metadata" src="' + escapeHtml(vid.src || "") + '"></video>' +
+        '<div class="video-memory-meta">' +
+        (vid.date ? '<div class="polaroid-date" style="color:var(--gold);">' + escapeHtml(vid.date) + "</div>" : "") +
+        "<h4>" + escapeHtml(vid.title || "Our Video Memory") + "</h4>" +
+        (vid.caption ? "<p>" + escapeHtml(vid.caption) + "</p>" : "") +
+        (isEditMode
+          ? '<div class="reason-edit-bar" style="justify-content:center;margin-top:10px;">' +
+            '<button type="button" class="mini-btn mini-btn--danger" data-vid-del="' + idx + '">🗑️ Delete</button>' +
+            "</div>"
+          : "") +
+        "</div>";
+      var delBtn = card.querySelector("[data-vid-del]");
+      if (delBtn) {
+        delBtn.addEventListener("click", function () {
+          if (vid.mediaKey) global.LoveStorage.deleteMedia(vid.mediaKey).catch(function () {});
+          state.videos.splice(idx, 1);
+          persistState();
+          renderVideos();
+          showToast("Video removed");
+        });
+      }
+      grid.appendChild(card);
+    });
+  }
+
   function renderPhotos() {
+    renderSwipeDeck();
+    renderCollage();
+    renderVideos();
+    switchScrapbookView(scrapbookView);
+
     var grid = $("polaroidGrid");
     if (!grid) return;
     grid.innerHTML = "";
@@ -220,7 +379,7 @@
     });
   }
 
-  function handlePhotoFiles(fileList) {
+  function handlePhotoFiles(fileList, onDone) {
     var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
       return f.type && f.type.indexOf("image/") === 0;
     });
@@ -233,11 +392,12 @@
         return global.LoveStorage.processImageFile(file).then(function (dataUrl) {
           var id = "photo-" + Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 6);
           var mediaKey = "media_" + id;
-          return global.LoveStorage.saveMedia(mediaKey, dataUrl, { name: file.name }).then(function () {
+          return global.LoveStorage.saveMedia(mediaKey, dataUrl, { name: file.name, type: "image/jpeg" }).then(function () {
             return {
               id: id,
               mediaKey: mediaKey,
               date: "",
+              dateIso: "",
               caption: "Our Sweet Memory",
               note: "One of my favorite memories with you ❤️",
               src: dataUrl
@@ -247,15 +407,54 @@
       })
     )
       .then(function (newPhotos) {
-        // If only placeholders exist and user adds first real photos, offer keeping or prepend
         state.photos = newPhotos.concat(state.photos || []);
+        swipeIndex = 0;
         persistState();
         renderPhotos();
-        showToast("Added " + newPhotos.length + " photo(s)! Tap Edit on any card to update captions 📸");
+        showToast("Added " + newPhotos.length + " photo(s)! 📸");
+        if (onDone) onDone();
       })
       .catch(function () {
         showToast("Could not add one of the photos. Please try another image.");
       });
+  }
+
+  function handleVideoFiles(fileList, onDone) {
+    var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+      return f.type && f.type.indexOf("video/") === 0;
+    });
+    if (!files.length) return;
+
+    showToast("Adding " + files.length + " short video(s)… 🎬");
+    Promise.all(
+      files.map(function (file, i) {
+        return global.LoveStorage.readFileAsDataUrl(file).then(function (dataUrl) {
+          var id = "vid-" + Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 5);
+          var mediaKey = "media_" + id;
+          return global.LoveStorage.saveMedia(mediaKey, dataUrl, { name: file.name, type: file.type }).then(function () {
+            return {
+              id: id,
+              mediaKey: mediaKey,
+              title: file.name.replace(/\.[^.]+$/, "") || "Our Video Memory",
+              date: "",
+              dateIso: "",
+              caption: "A favorite moment caught on video ❤️",
+              mimeType: file.type || "video/mp4",
+              src: dataUrl
+            };
+          });
+        });
+      })
+    ).then(function (newVids) {
+      state.videos = (state.videos || []).concat(newVids);
+      persistState();
+      scrapbookView = "videos";
+      renderPhotos();
+      showToast("Short video(s) saved! 🎬");
+      if (onDone) onDone();
+    }).catch(function () {
+      showToast("Could not read one of the videos.");
+    });
   }
 
   function deletePhoto(idx) {
@@ -270,36 +469,40 @@
     showToast("Photo removed");
   }
 
-  function openPhotoEditor(idx) {
+  function openPhotoEditor(idx, onDone) {
     var photo = state.photos[idx];
     if (!photo) return;
     openFormEditor(
       "Edit Photo Memory",
       [
         { name: "caption", label: "Caption", type: "text", value: photo.caption },
-        { name: "date", label: "Date (optional)", type: "text", value: photo.date || "", placeholder: "e.g., 14 Feb 2026" },
-        { name: "note", label: "Cute Note", type: "text", value: photo.note || "", placeholder: "e.g., One of my favorite memories with you ❤️" },
+        { name: "datePick", label: "Pick Date (optional)", type: "date", value: photo.dateIso || "" },
+        { name: "date", label: "Or Custom Date Label", type: "text", value: photo.date || "", placeholder: "e.g., 14 Feb 2026" },
+        { name: "note", label: "Cute Note Attached to Photo", type: "textarea", value: photo.note || "", placeholder: "e.g., One of my favorite memories with you ❤️" },
         { name: "replacePhoto", label: "Replace Photo (optional)", type: "file", accept: "image/*" }
       ],
       function (values, filesMap) {
         photo.caption = values.caption || "Our Memory";
-        photo.date = values.date || "";
+        photo.dateIso = values.datePick || "";
+        photo.date = values.datePick && global.LoveStudio ? global.LoveStudio.formatDateDisplay(values.datePick) : (values.date || "");
         photo.note = values.note || "";
 
         if (filesMap.replacePhoto) {
           return global.LoveStorage.processImageFile(filesMap.replacePhoto).then(function (dataUrl) {
             var mediaKey = photo.mediaKey || "media_" + photo.id;
-            return global.LoveStorage.saveMedia(mediaKey, dataUrl).then(function () {
+            return global.LoveStorage.saveMedia(mediaKey, dataUrl, { type: "image/jpeg" }).then(function () {
               photo.mediaKey = mediaKey;
               photo.src = dataUrl;
               persistState();
               renderPhotos();
+              if (onDone) onDone();
               showToast("Photo memory updated ❤️");
             });
           });
         } else {
           persistState();
           renderPhotos();
+          if (onDone) onDone();
           showToast("Caption saved ❤️");
         }
       }
@@ -1639,21 +1842,456 @@
     });
   }
 
+  /* =========================================================
+     2C. BIRTHDAY VIDEO ("A LITTLE VIDEO JUST FOR YOU")
+     ========================================================= */
+  function syncBirthdayVideoPlayButton() {
+    var player = $("birthdayVideoPlayer");
+    var btn = $("birthdayVideoPlayBtn");
+    if (!player || !btn) return;
+    btn.textContent = player.paused ? "▶️ Play Video ❤️" : "⏸️ Pause Video";
+  }
+
+  function renderBirthdayVideo() {
+    var frame = $("birthdayVideoFrame");
+    var empty = $("birthdayVideoEmpty");
+    var player = $("birthdayVideoPlayer");
+    if (!frame || !empty || !player) return;
+
+    var info = global.__SERVER_VIDEO_INFO__ || { exists: false };
+    if (info.exists && info.url) {
+      var targetSrc = info.url + (info.cacheBust ? "?v=" + info.cacheBust : "");
+      if (player.getAttribute("data-loaded-src") !== targetSrc) {
+        player.setAttribute("data-loaded-src", targetSrc);
+        player.src = targetSrc;
+      }
+      frame.classList.remove("hidden");
+      empty.classList.add("hidden");
+      syncBirthdayVideoPlayButton();
+    } else {
+      frame.classList.add("hidden");
+      empty.classList.remove("hidden");
+    }
+  }
+
+  function bindBirthdayVideoEvents() {
+    var player = $("birthdayVideoPlayer");
+    var playBtn = $("birthdayVideoPlayBtn");
+    var uploadInput = $("birthdayVideoUploadInput");
+
+    if (player) {
+      player.addEventListener("play", function () {
+        if (global.LoveAudio && global.LoveAudio.isPlaying()) {
+          global.LoveAudio.stop();
+        }
+        syncBirthdayVideoPlayButton();
+      });
+      player.addEventListener("pause", syncBirthdayVideoPlayButton);
+      player.addEventListener("ended", syncBirthdayVideoPlayButton);
+    }
+
+    if (playBtn && player) {
+      playBtn.addEventListener("click", function () {
+        if (player.paused) {
+          player.play().catch(function () {
+            showToast("Tap the video player to start playback ❤️");
+          });
+        } else {
+          player.pause();
+        }
+      });
+    }
+
+    if (uploadInput) {
+      uploadInput.addEventListener("change", function (e) {
+        var file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        if (!file.name.toLowerCase().endsWith(".mp4") && file.type !== "video/mp4") {
+          showToast("Please select an MP4 (.mp4) video file.");
+          return;
+        }
+        showToast("Uploading birthday video (" + Math.round(file.size / 1048576) + " MB)… 🎥");
+        fetch("/api/creator/video", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Filename": file.name
+          },
+          body: file
+        })
+          .then(function (res) {
+            return res.json().then(function (data) {
+              if (!res.ok) throw new Error(data.error || "Video upload failed");
+              return data;
+            });
+          })
+          .then(function (data) {
+            global.__SERVER_VIDEO_INFO__ = Object.assign({}, data.video || {}, { cacheBust: Date.now() });
+            renderBirthdayVideo();
+            showToast("Birthday video uploaded! 🎥❤️");
+          })
+          .catch(function (err) {
+            showToast(err.message || "Could not upload video.");
+          });
+      });
+    }
+  }
+
+  /* =========================================================
+     2D. EXTRA SECTIONS (VOICE, ABOUT US, GIFT REVEAL, SURPRISES)
+     ========================================================= */
+  function handleVideoFiles(fileList, cb) {
+    var files = Array.prototype.slice.call(fileList || []).filter(function (f) {
+      return f.type && f.type.indexOf("video/") === 0;
+    });
+    if (!files.length) return;
+    showToast("Adding " + files.length + " short video(s)… 🎬");
+
+    Promise.all(
+      files.map(function (file, i) {
+        return global.LoveStorage.readFileAsDataUrl(file).then(function (dataUrl) {
+          var id = "vid-" + Date.now() + "-" + i;
+          var mediaKey = "media_" + id;
+          return global.LoveStorage.saveMedia(mediaKey, dataUrl, { name: file.name, type: file.type }).then(function () {
+            return {
+              id: id,
+              mediaKey: mediaKey,
+              title: file.name.replace(/\.[^.]+$/, "") || "Our Video Memory",
+              date: "",
+              caption: "One of our favorite moments ❤️",
+              src: dataUrl
+            };
+          });
+        });
+      })
+    ).then(function (items) {
+      state.videos = (state.videos || []).concat(items);
+      persistState();
+      renderVideos();
+      switchScrapbookView("videos");
+      if (typeof cb === "function") cb();
+      showToast("Added " + items.length + " short video(s)! 🎬❤️");
+    });
+  }
+
+  function renderVoiceMessages() {
+    var stage = $("voicePlayerStage");
+    var cap = $("voiceSectionCaption");
+    if (!stage) return;
+    if (cap && state.voiceSectionCaption) cap.textContent = state.voiceSectionCaption;
+
+    var msgs = state.voiceMessages || [];
+    if (!msgs.length) {
+      stage.innerHTML =
+        '<div style="padding:18px;text-align:center;">' +
+        '<div style="font-size:2.2rem;margin-bottom:8px;">🎙️❤️</div>' +
+        '<p class="font-serif" style="font-size:1.3rem;margin:0 0 6px;">A quiet space waiting for my voice note</p>' +
+        '<p style="margin:0;color:var(--cream-muted);font-size:0.9rem;">Listen whenever you miss me — record or upload a voice note in Creator Studio.</p>' +
+        "</div>";
+      return;
+    }
+
+    if (voiceRuntime.activeIdx >= msgs.length) voiceRuntime.activeIdx = 0;
+    var active = msgs[voiceRuntime.activeIdx];
+
+    var bars = "";
+    for (var b = 0; b < 18; b++) bars += '<span class="waveform-bar"></span>';
+
+    var html =
+      '<div class="voice-player-card' + (voiceRuntime.isPlaying ? " is-playing" : "") + '">' +
+      '<h3 class="font-serif" style="margin:0 0 6px;font-size:1.45rem;">' + escapeHtml(active.title || "Voice Message") + "</h3>" +
+      '<p style="margin:0 0 14px;color:var(--cream-muted);">' + escapeHtml(active.caption || "") + "</p>" +
+      '<div class="voice-waveform" aria-hidden="true">' + bars + "</div>" +
+      '<audio controls playsinline src="' + escapeHtml(active.dataUrl || "") + '" style="width:100%;max-width:460px;margin-top:12px;"></audio>';
+
+    if (msgs.length > 1) {
+      html += '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;">';
+      msgs.forEach(function (m, i) {
+        html +=
+          '<button type="button" class="btn btn-sm ' + (i === voiceRuntime.activeIdx ? "btn-gold" : "btn-soft") + '" data-voice-pick="' + i + '">' +
+          escapeHtml(m.title || "Note " + (i + 1)) + "</button>";
+      });
+      html += "</div>";
+    }
+    html += "</div>";
+    stage.innerHTML = html;
+
+    var audioEl = stage.querySelector("audio");
+    if (audioEl) {
+      audioEl.addEventListener("play", function () {
+        if (global.LoveAudio && global.LoveAudio.isPlaying()) global.LoveAudio.stop();
+        voiceRuntime.isPlaying = true;
+        var card = stage.querySelector(".voice-player-card");
+        if (card) card.classList.add("is-playing");
+      });
+      audioEl.addEventListener("pause", function () {
+        voiceRuntime.isPlaying = false;
+        var card = stage.querySelector(".voice-player-card");
+        if (card) card.classList.remove("is-playing");
+      });
+    }
+    stage.querySelectorAll("[data-voice-pick]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        voiceRuntime.activeIdx = Number(btn.getAttribute("data-voice-pick"));
+        voiceRuntime.isPlaying = false;
+        renderVoiceMessages();
+      });
+    });
+  }
+
+  function renderAboutUs() {
+    var grid = $("aboutUsGrid");
+    if (!grid) return;
+    document.querySelectorAll("[data-about-tab]").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-about-tab") === aboutTab);
+    });
+    grid.innerHTML = "";
+
+    var list = [];
+    if (aboutTab === "nicknames") list = state.nicknames || [];
+    else if (aboutTab === "jokes") list = state.insideJokes || [];
+    else if (aboutTab === "wishes") list = state.wishes || [];
+    else if (aboutTab === "songs") list = state.songs || [];
+
+    list.forEach(function (item) {
+      var card = document.createElement("div");
+      card.className = "about-card glass-card";
+      if (aboutTab === "nicknames") {
+        card.innerHTML = '<div class="about-emoji">🥰</div><h3 class="font-serif">' + escapeHtml(item.name) + '</h3><p>' + escapeHtml(item.meaning) + "</p>";
+      } else if (aboutTab === "jokes") {
+        card.innerHTML = '<div class="about-emoji">😂</div>' + (item.date ? '<div class="polaroid-date" style="color:var(--gold);">' + escapeHtml(item.date) + "</div>" : "") + '<h3 class="font-serif">' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.story) + "</p>";
+      } else if (aboutTab === "wishes") {
+        card.innerHTML = '<div class="about-emoji">🎂</div><h3 class="font-serif">' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.text) + "</p>";
+      } else {
+        card.innerHTML =
+          '<div class="about-emoji">🎵</div><h3 class="font-serif">' + escapeHtml(item.title) + (item.artist ? " — " + escapeHtml(item.artist) : "") + "</h3>" +
+          '<p>' + escapeHtml(item.note || "") + "</p>" +
+          (item.url ? '<a class="btn btn-soft btn-sm" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" style="margin-top:8px;">Listen 🎧</a>' : "");
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  function renderGiftReveal() {
+    var g = state.giftReveal || {};
+    if ($("giftSectionTitle")) $("giftSectionTitle").textContent = g.title || "Your Special Birthday Gift 🎁";
+    if ($("giftSectionPrompt")) $("giftSectionPrompt").textContent = g.prompt || "";
+  }
+
+  function unwrapBirthdayGift(ev) {
+    var box = $("bdayGiftBox");
+    var rev = $("bdayGiftReveal");
+    if (!box || !rev) return;
+    box.classList.add("is-shaking");
+    if (global.LoveEffects) {
+      var rect = box.getBoundingClientRect();
+      global.LoveEffects.burstAt(
+        ev && ev.clientX ? ev.clientX : rect.left + rect.width / 2,
+        ev && ev.clientY ? ev.clientY : rect.top + rect.height / 2,
+        20
+      );
+    }
+    setTimeout(function () {
+      box.classList.remove("is-shaking");
+      var g = state.giftReveal || {};
+      var html = '<div class="glass-card" style="padding:26px 22px;max-width:580px;margin:0 auto;">';
+      if (g.mediaSrc) {
+        if ((g.mediaMime || "").indexOf("video/") === 0) {
+          html += '<video controls playsinline src="' + escapeHtml(g.mediaSrc) + '" style="width:100%;max-height:320px;border-radius:12px;margin-bottom:14px;"></video>';
+        } else {
+          html += '<img src="' + escapeHtml(g.mediaSrc) + '" alt="Birthday Gift" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-bottom:14px;" />';
+        }
+      }
+      html +=
+        '<p class="font-serif" style="font-size:1.3rem;margin:0 0 10px;">' + escapeHtml(g.message || "") + "</p>" +
+        (g.caption ? '<p class="font-cursive" style="font-size:1.5rem;color:var(--gold);margin:0;">' + escapeHtml(g.caption) + "</p>" : "") +
+        "</div>";
+      rev.innerHTML = html;
+      rev.classList.remove("hidden");
+      rev.classList.add("animate-reveal");
+    }, 480);
+  }
+
+  function openGiftRevealEditor() {
+    var g = state.giftReveal || {};
+    openFormEditor(
+      "Customize Birthday Gift Box",
+      [
+        { name: "title", label: "Section Heading", type: "text", value: g.title || "", required: true },
+        { name: "prompt", label: "Prompt Under Heading", type: "text", value: g.prompt || "" },
+        { name: "message", label: "Gift Reveal Message", type: "textarea", value: g.message || "", required: true },
+        { name: "caption", label: "Sweet Bottom Note", type: "text", value: g.caption || "" }
+      ],
+      function (vals) {
+        state.giftReveal = Object.assign({}, g, vals);
+        persistState();
+        renderGiftReveal();
+        showToast("Birthday gift box updated 🎁");
+      }
+    );
+  }
+
+  function renderSurpriseButtons() {
+    var items = state.surpriseButtons || [];
+    document.querySelectorAll("[data-surprise-slot]").forEach(function (slot) {
+      var idx = Number(slot.getAttribute("data-surprise-slot"));
+      var sb = items[idx];
+      slot.innerHTML = "";
+      if (!sb) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "surprise-pill-btn";
+      btn.innerHTML = '<span class="surprise-pill-emoji">' + escapeHtml(sb.emoji || "💌") + "</span><span>" + escapeHtml(sb.label || "Click for a surprise") + "</span>";
+      btn.addEventListener("click", function (e) {
+        if (global.LoveEffects) global.LoveEffects.burstAt(e.clientX, e.clientY, 12);
+        $("surpriseModalEmoji").textContent = sb.emoji || "💌";
+        $("surpriseModalTitle").textContent = sb.title || "For You ❤️";
+        $("surpriseModalMessage").textContent = sb.message || "";
+        var mediaBox = $("surpriseModalMedia");
+        if (sb.photo) {
+          mediaBox.innerHTML = '<img src="' + escapeHtml(sb.photo) + '" alt="" style="max-width:100%;max-height:240px;border-radius:12px;margin-bottom:14px;" />';
+          mediaBox.classList.remove("hidden");
+        } else {
+          mediaBox.innerHTML = "";
+          mediaBox.classList.add("hidden");
+        }
+        openModal("surpriseModal");
+      });
+      slot.appendChild(btn);
+    });
+  }
+
+  function bindExtraSectionEvents() {
+    // Scrapbook tabs & swipe deck arrows + touch swipe
+    document.querySelectorAll("[data-scrapbook-view]").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        switchScrapbookView(tab.getAttribute("data-scrapbook-view"));
+      });
+    });
+
+    if ($("swipePrevBtn")) {
+      $("swipePrevBtn").addEventListener("click", function () {
+        swipeIndex -= 1;
+        renderSwipeDeck();
+      });
+    }
+    if ($("swipeNextBtn")) {
+      $("swipeNextBtn").addEventListener("click", function () {
+        swipeIndex += 1;
+        renderSwipeDeck();
+      });
+    }
+
+    var swipeContainer = $("swipeCardContainer");
+    if (swipeContainer) {
+      var swipeStartX = 0;
+      swipeContainer.addEventListener("touchstart", function (e) {
+        swipeStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      swipeContainer.addEventListener("touchend", function (e) {
+        var dx = e.changedTouches[0].clientX - swipeStartX;
+        if (Math.abs(dx) > 42) {
+          swipeIndex += dx < 0 ? 1 : -1;
+          renderSwipeDeck();
+        }
+      }, { passive: true });
+    }
+
+    if ($("videoUploadInput")) {
+      $("videoUploadInput").addEventListener("change", function (e) {
+        handleVideoFiles(e.target.files);
+        e.target.value = "";
+      });
+    }
+
+    // About Us tabs
+    document.querySelectorAll("[data-about-tab]").forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        aboutTab = tab.getAttribute("data-about-tab");
+        renderAboutUs();
+      });
+    });
+
+    // Birthday Gift Box
+    if ($("bdayGiftBox")) $("bdayGiftBox").addEventListener("click", unwrapBirthdayGift);
+    if ($("unwrapGiftBtn")) $("unwrapGiftBtn").addEventListener("click", unwrapBirthdayGift);
+    if ($("editGiftRevealBtn")) $("editGiftRevealBtn").addEventListener("click", openGiftRevealEditor);
+
+    // Countdown celebration fireworks button
+    if ($("celebrateMagicBtn")) {
+      $("celebrateMagicBtn").addEventListener("click", function () {
+        if (global.LoveEffects && global.LoveEffects.celebrateMagic) {
+          global.LoveEffects.celebrateMagic();
+        }
+      });
+    }
+
+    // Final Love Experience overlay
+    if ($("finalLoveExperienceBtn")) {
+      $("finalLoveExperienceBtn").addEventListener("click", function () {
+        var fin = state.finale || {};
+        if ($("finalOverlayTitle")) $("finalOverlayTitle").textContent = fin.finalScreenTitle || "Happy Birthday, My Favorite Person ❤️";
+        if ($("finalOverlayMessage")) $("finalOverlayMessage").textContent = fin.finalScreenMessage || fin.subtext || "";
+        $("finalLoveOverlay").classList.remove("hidden");
+        if (global.LoveEffects && global.LoveEffects.celebrateMagic) global.LoveEffects.celebrateMagic();
+      });
+    }
+    if ($("finalOverlayReplayBtn")) {
+      $("finalOverlayReplayBtn").addEventListener("click", function () {
+        if (global.LoveEffects && global.LoveEffects.celebrateMagic) global.LoveEffects.celebrateMagic();
+      });
+    }
+    if ($("finalOverlayCloseBtn")) {
+      $("finalOverlayCloseBtn").addEventListener("click", function () {
+        $("finalLoveOverlay").classList.add("hidden");
+      });
+    }
+
+    // Studio shortcuts inside sections
+    if ($("openVoiceRecorderBtn")) {
+      $("openVoiceRecorderBtn").addEventListener("click", function () {
+        if (global.LoveStudio) global.LoveStudio.open("voice");
+      });
+    }
+    if ($("editAboutUsBtn")) {
+      $("editAboutUsBtn").addEventListener("click", function () {
+        if (global.LoveStudio) global.LoveStudio.open(aboutTab === "jokes" ? "jokes" : aboutTab);
+      });
+    }
+  }
+
   function renderAll() {
     renderOpening();
     renderPhotos();
+    renderBirthdayVideo();
     renderKeepsakes();
     renderTimeline();
+    renderVoiceMessages();
     renderReasons();
+    renderAboutUs();
     renderLetter();
     renderOpenWhen();
+    renderGiftReveal();
     renderQuiz();
     renderDreams();
     renderFinale();
+    renderSurpriseButtons();
   }
 
   function bootstrap() {
     state = global.LoveStorage.loadStateSync();
+
+    // Hide Creator Studio UI completely unless authorized in local Creator mode
+    var creatorActive = Boolean(global.__CREATOR_ACTIVE__);
+    var creatorBar = $("creatorBar");
+    var footerTrigger = $("footerCreatorTrigger");
+    if (!creatorActive && typeof global.__SERVER_VIDEO_INFO__ !== "undefined") {
+      document.body.classList.add("is-gift-export");
+      if (creatorBar) creatorBar.classList.add("hidden");
+      if (footerTrigger) footerTrigger.classList.add("hidden");
+    }
 
     global.LoveStorage.hydrateMedia(state).then(function (hydrated) {
       state = hydrated.state;
@@ -1663,7 +2301,52 @@
       global.LoveEffects.init();
       initPasscodeGate();
       bindEvents();
+      bindBirthdayVideoEvents();
+      bindExtraSectionEvents();
       initShareModal();
+
+      if (creatorActive && global.LoveStudio) {
+        global.LoveStudio.init({
+          getState: function () { return state; },
+          persistState: persistState,
+          renderAll: renderAll,
+          openModal: openModal,
+          closeModal: closeModal,
+          showToast: showToast,
+          escapeHtml: escapeHtml,
+          setMode: setMode,
+          handlePhotoFiles: handlePhotoFiles,
+          handleVideoFiles: handleVideoFiles,
+          openPhotoEditor: openPhotoEditor,
+          deletePhoto: deletePhoto,
+          openTimelineEditor: openTimelineEditor,
+          openOpenWhenEditor: openOpenWhenEditor,
+          openQuizEditorModal: openQuizEditorModal,
+          openGiftRevealEditor: openGiftRevealEditor,
+          openFormEditor: openFormEditor
+        });
+        var studioHubBtn = $("btnOpenStudioHub");
+        if (studioHubBtn) {
+          studioHubBtn.addEventListener("click", function () {
+            global.LoveStudio.open();
+          });
+        }
+      }
+
+      var hideStudioBtn = $("btnHideStudioBar");
+      if (hideStudioBtn && creatorBar) {
+        hideStudioBtn.addEventListener("click", function () {
+          creatorBar.classList.add("hidden");
+        });
+      }
+      if (footerTrigger && creatorBar) {
+        footerTrigger.addEventListener("click", function () {
+          if (creatorActive || typeof global.__SERVER_VIDEO_INFO__ === "undefined") {
+            creatorBar.classList.remove("hidden");
+          }
+        });
+      }
+
       renderAll();
       initScrollAndProgress();
 
@@ -1672,5 +2355,10 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", bootstrap);
+  global.LoveAppBoot = bootstrap;
+  document.addEventListener("DOMContentLoaded", function () {
+    if ($("openingTitle")) {
+      bootstrap();
+    }
+  });
 })(window);

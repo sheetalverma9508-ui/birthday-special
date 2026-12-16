@@ -214,7 +214,51 @@
     }
   }
 
+  function celebrateMagic() {
+    var colors = ["#f5ca7b", "#f3a6b8", "#fdf6ec", "#e47893", "#9ee6c5"];
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    burstAt(w * 0.5, h * 0.45, 22);
+    setTimeout(function () {
+      burstAt(w * 0.25, h * 0.38, 14);
+      burstAt(w * 0.75, h * 0.38, 14);
+    }, 220);
+
+    var count = w < 600 ? 32 : 52;
+    for (var i = 0; i < count; i++) {
+      var sp = document.createElement("span");
+      sp.className = "confetti-spark";
+      sp.style.left = rand(w * 0.15, w * 0.85) + "px";
+      sp.style.top = rand(h * 0.12, h * 0.42) + "px";
+      sp.style.background = colors[i % colors.length];
+      sp.style.setProperty("--cx", Math.round(rand(-180, 180)) + "px");
+      sp.style.setProperty("--cy", Math.round(rand(120, 340)) + "px");
+      sp.style.setProperty("--cr", Math.round(rand(-360, 360)) + "deg");
+      document.body.appendChild(sp);
+      (function (node) {
+        setTimeout(function () {
+          if (node.parentNode) node.parentNode.removeChild(node);
+        }, 1950);
+      })(sp);
+    }
+  }
+
+  function heartStream(durationMs) {
+    var end = Date.now() + (durationMs || 2200);
+    var timer = setInterval(function () {
+      if (Date.now() > end) {
+        clearInterval(timer);
+        return;
+      }
+      burstAt(rand(window.innerWidth * 0.2, window.innerWidth * 0.8), rand(window.innerHeight * 0.3, window.innerHeight * 0.75), 4);
+    }, 360);
+  }
+
+  var initialized = false;
+
   function init() {
+    if (initialized) return;
+    initialized = true;
     initChristmasLights();
     canvas = document.getElementById("atmosphereCanvas");
     if (!canvas) return;
@@ -227,6 +271,18 @@
       rafId = requestAnimationFrame(render);
     }
 
+    document.addEventListener("visibilitychange", function () {
+      if (reduceMotion) return;
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (!rafId) {
+        rafId = requestAnimationFrame(render);
+      }
+    });
+
     window.addEventListener("resize", function () {
       resize();
       initChristmasLights();
@@ -235,6 +291,8 @@
 
   global.LoveEffects = {
     init: init,
-    burstAt: burstAt
+    burstAt: burstAt,
+    celebrateMagic: celebrateMagic,
+    heartStream: heartStream
   };
 })(window);

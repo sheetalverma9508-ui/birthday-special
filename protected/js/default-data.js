@@ -225,13 +225,13 @@
       },
       {
         id: "ow-2",
-        title: "Open when you're sad",
+        title: "Open when you feel sad",
         message:
           "I hate knowing anything is hurting your heart today. Please remember you don't have to carry heavy feelings all by yourself. Lean on me whenever you need to. You are so loved, so worthy of gentleness, and brighter days are already on their way to you."
       },
       {
         id: "ow-3",
-        title: "Open when you feel stressed",
+        title: "Open when you're stressed",
         message:
           "Pause for a moment, drop your shoulders, and unclench your jaw. You have handled so much already, and you don't have to solve everything all at once. Take one small step, drink some water, and remember I am cheering for you with everything in me."
       },
@@ -249,19 +249,13 @@
       },
       {
         id: "ow-6",
-        title: "Open when you want to feel loved",
+        title: "Open when you need love",
         message:
           "You are my favorite thought when I wake up and my sweetest comfort before I sleep. Out of everyone in this huge world, my heart feels safest and happiest with you. Thank you for being mine — I adore you endlessly."
       },
       {
         id: "ow-7",
-        title: "Open when you can't sleep",
-        message:
-          "Put your worries down for tonight, my love. Let the night be quiet and kind to you. Imagine my hand holding yours, reminding you that tomorrow can wait and you deserve deep, peaceful rest. Sweet dreams, sweetheart."
-      },
-      {
-        id: "ow-8",
-        title: "Open when you need a reminder of how special you are",
+        title: "Open when you want to feel special",
         message:
           "There is nobody else in the world with your heart, your mind, your warmth, and your soul. You make people's lives better just by being yourself — especially mine. Never forget how rare, precious, and irreplaceable you are."
       }
@@ -345,7 +339,122 @@
       subtext:
         "You are one of the most beautiful blessings in my life. Thank you for being you. I love you more than words can explain.",
       hiddenSurprise:
-        "No matter where life takes us or how many Decembers pass, my heart will always have a home with you. Happy Birthday & Merry Christmas, my forever favorite person. I love you endlessly! ❤️🎄🎂"
+        "No matter where life takes us or how many Decembers pass, my heart will always have a home with you. Happy Birthday & Merry Christmas, my forever favorite person. I love you endlessly! ❤️🎄🎂",
+      finalButtonText: "You reached the end, but not my love ❤️",
+      finalScreenTitle: "Happy Birthday, My Favorite Person ❤️",
+      finalScreenMessage:
+        "Happy Birthday to my favorite person. You are my happiness, my comfort, my beautiful blessing, and one of the best things that ever happened to me. I wish I could wrap all my love and give it to you today. I love you, always."
+    },
+    quizMeta: {
+      rewardTitle: "Your Birthday Reward Voucher 🎟️❤️",
+      rewardMessage:
+        "Redeemable anytime for one giant warm hug, your favorite treat, and a cozy movie night where you pick everything! I love you endlessly."
+    },
+    videos: [],
+    voiceSectionCaption: "Listen to my voice whenever you miss me.",
+    voiceMessages: [],
+    nicknames: [
+      { id: "nk-1", name: "My Favorite Person", meaning: "Because out of everyone in the world, my heart always picks you." },
+      { id: "nk-2", name: "Sweetheart", meaning: "For how gentle, caring, and warm you always are with me." },
+      { id: "nk-3", name: "My Safe Place", meaning: "Because one hug from you makes every worry go quiet." },
+      { id: "nk-4", name: "Christmas Miracle", meaning: "Born on 25 December — the greatest gift I ever received." }
+    ],
+    insideJokes: [
+      {
+        id: "ij-1",
+        title: "Our Uncontrollable Laughs",
+        date: "",
+        story: "Those random moments where we look at each other and burst into laughter without even saying a word."
+      },
+      {
+        id: "ij-2",
+        title: "The Endless 'No, You Hang Up First' Vibes",
+        date: "",
+        story: "Saying goodnight and somehow still talking for another forty-five minutes."
+      }
+    ],
+    wishes: [
+      {
+        id: "w-1",
+        title: "Endless Peace & Joy",
+        text: "May this year bring you calm mornings, proud moments, and every reason to smile from the bottom of your heart."
+      },
+      {
+        id: "w-2",
+        title: "All Your Dreams Coming True",
+        text: "I pray every goal you're quietly working toward turns into something even brighter than you imagined."
+      },
+      {
+        id: "w-3",
+        title: "Another Year Together",
+        text: "My favorite wish of all is getting to celebrate many more December 25ths right beside you."
+      }
+    ],
+    songs: [
+      {
+        id: "sg-1",
+        title: "Our Cozy Night Song",
+        artist: "Add your favorite song title",
+        url: "",
+        note: "Every time this plays, I instantly think of you ❤️"
+      }
+    ],
+    surpriseButtons: [
+      {
+        id: "sb-1",
+        label: "I have something to tell you",
+        emoji: "💌",
+        title: "Just Between Us…",
+        message: "No matter how busy or ordinary a day gets, you are still my favorite thought every single morning and night. Thank you for being mine. ❤️",
+        mediaKey: "",
+        photo: ""
+      },
+      {
+        id: "sb-2",
+        label: "Click if you miss me",
+        emoji: "🫂",
+        title: "Sending You a Giant Hug",
+        message: "Close your eyes for three seconds and pretend I'm holding you tight right now. I miss you just as much — and I'm counting down until I see your smile again!",
+        mediaKey: "",
+        photo: ""
+      },
+      {
+        id: "sb-3",
+        label: "One secret about us",
+        emoji: "🤫",
+        title: "My Little Secret",
+        message: "I still smile at my phone like an idiot whenever your name pops up on my screen. You still give me butterflies — every single time.",
+        mediaKey: "",
+        photo: ""
+      },
+      {
+        id: "sb-4",
+        label: "Your birthday gift",
+        emoji: "🎁",
+        title: "A Little Sneak Peek",
+        message: "Today is all about celebrating YOU! Scroll down to the Birthday Gift Box for your special reveal — and know my biggest gift is always loving you wholeheartedly.",
+        mediaKey: "",
+        photo: ""
+      },
+      {
+        id: "sb-5",
+        label: "You haven't seen everything yet",
+        emoji: "✨",
+        title: "Keep Exploring, Love!",
+        message: "Every section below has hidden hearts, memories, and a special final screen waiting at the very end. Take your time — I made every detail for you. 🎄❤️",
+        mediaKey: "",
+        photo: ""
+      }
+    ],
+    giftReveal: {
+      title: "Your Special Birthday Gift 🎁",
+      prompt: "Tap the wrapped gift box to unwrap your birthday surprise!",
+      mode: "message",
+      message: "Happy Birthday, my love! Today and every day, you deserve to be spoiled, celebrated, and reminded how deeply you are cherished. Here is to your brightest year yet — with me cheering right beside you! 🎂❤️🎄",
+      caption: "Wrapped with all my love for 25 December ✨",
+      mediaKey: "",
+      mediaSrc: "",
+      mediaMime: ""
     },
     privacy: {
       passcodeEnabled: false,

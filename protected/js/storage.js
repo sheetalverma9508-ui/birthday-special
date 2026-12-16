@@ -130,105 +130,213 @@
   }
 
   function loadStateSync() {
+    var defaults = deepClone(global.LOVE_STORY_DEFAULTS);
     if (global.__EMBEDDED_GIFT_DATA__ && global.__EMBEDDED_GIFT_DATA__.state) {
-      return deepClone(global.__EMBEDDED_GIFT_DATA__.state);
+      var emb = deepClone(global.__EMBEDDED_GIFT_DATA__.state);
+      return mergeWithDefaults(defaults, emb);
     }
 
-    var defaults = deepClone(global.LOVE_STORY_DEFAULTS);
+    if (global.__SERVER_SURPRISE_DATA__ && !global.__CREATOR_ACTIVE__) {
+      return mergeWithDefaults(defaults, deepClone(global.__SERVER_SURPRISE_DATA__));
+    }
+
     try {
       var raw = localStorage.getItem(TEXT_KEY);
-      if (!raw) return defaults;
-      var parsed = JSON.parse(raw);
-      return Object.assign({}, defaults, parsed, {
-        opening: Object.assign({}, defaults.opening, parsed.opening || {}),
-        letter: Object.assign({}, defaults.letter, parsed.letter || {}),
-        finale: Object.assign({}, defaults.finale, parsed.finale || {}),
-        privacy: Object.assign({}, defaults.privacy, parsed.privacy || {})
-      });
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        return mergeWithDefaults(defaults, parsed);
+      }
+      if (global.__SERVER_SURPRISE_DATA__) {
+        return mergeWithDefaults(defaults, deepClone(global.__SERVER_SURPRISE_DATA__));
+      }
+      return defaults;
     } catch (e) {
       return defaults;
     }
   }
 
+  function mergeWithDefaults(defaults, parsed) {
+    var merged = Object.assign({}, defaults, parsed, {
+      opening: Object.assign({}, defaults.opening, parsed.opening || {}),
+      letter: Object.assign({}, defaults.letter, parsed.letter || {}),
+      finale: Object.assign({}, defaults.finale, parsed.finale || {}),
+      privacy: Object.assign({}, defaults.privacy, parsed.privacy || {}),
+      quizMeta: Object.assign({}, defaults.quizMeta, parsed.quizMeta || {}),
+      giftReveal: Object.assign({}, defaults.giftReveal, parsed.giftReveal || {})
+    });
+    ["videos", "voiceMessages", "nicknames", "insideJokes", "wishes", "songs", "surpriseButtons", "keepsakes"].forEach(function (k) {
+      if (!Array.isArray(merged[k])) {
+        merged[k] = deepClone(defaults[k] || []);
+      }
+    });
+    return merged;
+  }
+
+  function stripInlineMedia(state) {
+    var compact = deepClone(state);
+    compact.photos = (compact.photos || []).map(function (p) {
+      if (p.mediaKey) {
+        var copy = Object.assign({}, p);
+        delete copy.src;
+        return copy;
+      }
+      return p;
+    });
+    compact.timeline = (compact.timeline || []).map(function (t) {
+      if (t.mediaKey) {
+        var copy = Object.assign({}, t);
+        delete copy.photo;
+        return copy;
+      }
+      return t;
+    });
+    compact.keepsakes = (compact.keepsakes || []).map(function (k) {
+      if (k.mediaKey) {
+        var copy = Object.assign({}, k);
+        delete copy.dataUrl;
+        return copy;
+      }
+      return k;
+    });
+    compact.videos = (compact.videos || []).map(function (v) {
+      if (v.mediaKey) {
+        var copy = Object.assign({}, v);
+        delete copy.src;
+        return copy;
+      }
+      return v;
+    });
+    compact.voiceMessages = (compact.voiceMessages || []).map(function (vm) {
+      if (vm.mediaKey) {
+        var copy = Object.assign({}, vm);
+        delete copy.dataUrl;
+        return copy;
+      }
+      return vm;
+    });
+    compact.surpriseButtons = (compact.surpriseButtons || []).map(function (sb) {
+      if (sb.mediaKey) {
+        var copy = Object.assign({}, sb);
+        delete copy.photo;
+        return copy;
+      }
+      return sb;
+    });
+    if (compact.giftReveal && compact.giftReveal.mediaKey) {
+      compact.giftReveal = Object.assign({}, compact.giftReveal);
+      delete compact.giftReveal.mediaSrc;
+    }
+    return compact;
+  }
+
+  var serverSyncTimer = null;
+
+  function syncStateToServer(state) {
+    if (!global.__CREATOR_ACTIVE__) return Promise.resolve();
+    return idbGet("custom_audio")
+      .catch(function () { return null; })
+      .then(function (customAudio) {
+        var payload = deepClone(state);
+        if (customAudio && customAudio.dataUrl) {
+          payload.__customAudio = customAudio;
+        } else {
+          delete payload.__customAudio;
+        }
+        return fetch("/api/creator/save", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ state: payload })
+        });
+      })
+      .catch(function (err) {
+        console.warn("Could not sync state to server:", err);
+      });
+  }
+
   function saveStateSync(state) {
     if (global.__EMBEDDED_GIFT_DATA__) return;
     try {
-      // Strip inline base64 from IndexedDB-backed items so localStorage stays lightweight
-      var compact = deepClone(state);
-      compact.photos = (compact.photos || []).map(function (p) {
-        if (p.mediaKey) {
-          var copy = Object.assign({}, p);
-          delete copy.src;
-          return copy;
-        }
-        return p;
-      });
-      compact.timeline = (compact.timeline || []).map(function (t) {
-        if (t.mediaKey) {
-          var copy = Object.assign({}, t);
-          delete copy.photo;
-          return copy;
-        }
-        return t;
-      });
-      compact.keepsakes = (compact.keepsakes || []).map(function (k) {
-        if (k.mediaKey) {
-          var copy = Object.assign({}, k);
-          delete copy.dataUrl;
-          return copy;
-        }
-        return k;
-      });
+      var compact = stripInlineMedia(state);
       localStorage.setItem(TEXT_KEY, JSON.stringify(compact));
     } catch (err) {
       console.warn("Could not persist state to localStorage:", err);
     }
+    if (global.__CREATOR_ACTIVE__) {
+      clearTimeout(serverSyncTimer);
+      serverSyncTimer = setTimeout(function () {
+        syncStateToServer(state);
+      }, 350);
+    }
+  }
+
+  function resolveMediaUrl(entry) {
+    if (!entry) return "";
+    return entry.url || entry.dataUrl || "";
+  }
+
+  function applyMediaMap(state, mediaMap) {
+    (state.photos || []).forEach(function (p) {
+      if (p.mediaKey && mediaMap[p.mediaKey]) {
+        p.src = resolveMediaUrl(mediaMap[p.mediaKey]);
+      }
+    });
+    (state.timeline || []).forEach(function (t) {
+      if (t.mediaKey && mediaMap[t.mediaKey]) {
+        t.photo = resolveMediaUrl(mediaMap[t.mediaKey]);
+      }
+    });
+    (state.keepsakes || []).forEach(function (k) {
+      if (k.mediaKey && mediaMap[k.mediaKey]) {
+        k.dataUrl = resolveMediaUrl(mediaMap[k.mediaKey]);
+      }
+    });
+    (state.videos || []).forEach(function (v) {
+      if (v.mediaKey && mediaMap[v.mediaKey]) {
+        v.src = resolveMediaUrl(mediaMap[v.mediaKey]);
+      }
+    });
+    (state.voiceMessages || []).forEach(function (vm) {
+      if (vm.mediaKey && mediaMap[vm.mediaKey]) {
+        vm.dataUrl = resolveMediaUrl(mediaMap[vm.mediaKey]);
+      }
+    });
+    (state.surpriseButtons || []).forEach(function (sb) {
+      if (sb.mediaKey && mediaMap[sb.mediaKey]) {
+        sb.photo = resolveMediaUrl(mediaMap[sb.mediaKey]);
+      }
+    });
+    if (state.giftReveal && state.giftReveal.mediaKey && mediaMap[state.giftReveal.mediaKey]) {
+      state.giftReveal.mediaSrc = resolveMediaUrl(mediaMap[state.giftReveal.mediaKey]);
+    }
+    var customAudioEntry = mediaMap["custom_audio"] || null;
+    if (customAudioEntry && !customAudioEntry.dataUrl && customAudioEntry.url) {
+      customAudioEntry = Object.assign({}, customAudioEntry, { dataUrl: customAudioEntry.url });
+    }
+    return {
+      state: state,
+      customAudio: customAudioEntry
+    };
   }
 
   function hydrateMedia(state) {
     if (global.__EMBEDDED_GIFT_DATA__ && global.__EMBEDDED_GIFT_DATA__.media) {
-      var embeddedMedia = global.__EMBEDDED_GIFT_DATA__.media;
-      (state.photos || []).forEach(function (p) {
-        if (p.mediaKey && embeddedMedia[p.mediaKey]) {
-          p.src = embeddedMedia[p.mediaKey].dataUrl;
-        }
-      });
-      (state.timeline || []).forEach(function (t) {
-        if (t.mediaKey && embeddedMedia[t.mediaKey]) {
-          t.photo = embeddedMedia[t.mediaKey].dataUrl;
-        }
-      });
-      (state.keepsakes || []).forEach(function (k) {
-        if (k.mediaKey && embeddedMedia[k.mediaKey]) {
-          k.dataUrl = embeddedMedia[k.mediaKey].dataUrl;
-        }
-      });
+      return Promise.resolve(applyMediaMap(state, global.__EMBEDDED_GIFT_DATA__.media));
+    }
+
+    if (global.__SERVER_SURPRISE_DATA__ && !global.__CREATOR_ACTIVE__) {
       return Promise.resolve({
         state: state,
-        customAudio: embeddedMedia["custom_audio"] || null
+        customAudio: state.__customAudio || null
       });
     }
 
     return idbGetAllMap().then(function (mediaMap) {
-      (state.photos || []).forEach(function (p) {
-        if (p.mediaKey && mediaMap[p.mediaKey]) {
-          p.src = mediaMap[p.mediaKey].dataUrl;
-        }
-      });
-      (state.timeline || []).forEach(function (t) {
-        if (t.mediaKey && mediaMap[t.mediaKey]) {
-          t.photo = mediaMap[t.mediaKey].dataUrl;
-        }
-      });
-      (state.keepsakes || []).forEach(function (k) {
-        if (k.mediaKey && mediaMap[k.mediaKey]) {
-          k.dataUrl = mediaMap[k.mediaKey].dataUrl;
-        }
-      });
-      return {
-        state: state,
-        customAudio: mediaMap["custom_audio"] || null
-      };
+      var res = applyMediaMap(state, mediaMap);
+      if (!res.customAudio && state.__customAudio) {
+        res.customAudio = state.__customAudio;
+      }
+      return res;
     });
   }
 
@@ -290,6 +398,8 @@
   global.LoveStorage = {
     loadStateSync: loadStateSync,
     saveStateSync: saveStateSync,
+    syncStateToServer: syncStateToServer,
+    stripInlineMedia: stripInlineMedia,
     hydrateMedia: hydrateMedia,
     saveMedia: idbPut,
     getMedia: idbGet,
