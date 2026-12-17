@@ -15,18 +15,29 @@ A romantic, interactive Christmas & Birthday surprise website built for **25 Dec
 ## Where to Upload Your Birthday Video (`.mp4`)
 
 1. **Option 1 (Direct Folder):** Place your MP4 video at:
-   `protected/media/birthday-video.mp4`
+   `api/_protected/media/birthday-video.mp4`
 2. **Option 2 (Local Creator Studio UI):** Run `Start-Website.bat`, open `http://localhost:8080`, click **✨ Open Local Creator Studio**, click **✏️ Inline Edit**, scroll to **A Little Video Just For You ❤️**, and click **🎥 Upload Your Birthday Video (.mp4)**.
 
 ## How to Customize Locally
 
 1. Double-click `Start-Website.bat` (starts `server.py` at `http://localhost:8080`).
-2. Click **✨ Open Local Creator Studio** in the top-right corner to upload photos, videos, keepsakes, and edit text (saved automatically into `protected/data/surprise-content.json`).
+2. Click **✨ Open Local Creator Studio** in the top-right corner to upload photos, videos, keepsakes, and edit text (saved automatically into `api/_protected/data/surprise-content.json`).
 3. Click **🔒 Exit Creator & Test Visitor Gate** anytime to preview what your partner sees.
 
-## How to Deploy on Render (Required for Server-Side Protection)
+## How to Deploy on Vercel or Render (Required for Server-Side Protection)
 
-> **Why not GitHub Pages?** GitHub Pages is static-only and cannot hide content before December 25 or check a secret code on a server. Use **Render Web Service (`runtime: python`)** instead, and keep your GitHub repository **Private** so personal photos/videos in `protected/` are not publicly browsable on GitHub.
+> **Why not GitHub Pages?** GitHub Pages is static-only and cannot hide content before December 25 or check a secret code on a server. Both **Vercel** (via `vercel.json` + `api/index.py`) and **Render** (via `render.yaml` `runtime: python`) run the Python backend securely. Keep your GitHub repository **Private** so personal photos/videos in `api/_protected/` are not publicly browsable on GitHub.
+
+### Option A — Deploy on Vercel
+1. Connect your **private** GitHub repository (`birthday-specialy`) in **Vercel**.
+2. Vercel automatically detects `vercel.json` and `api/index.py`.
+3. In Vercel **Project Settings → Environment Variables**, add:
+   - `BIRTHDAY_SECRET_CODE` = your chosen secret code
+   - `UNLOCK_AT_IST` = `2026-12-25T00:00:00+05:30`
+   - `SESSION_SECRET` = any long random secret string
+4. Redeploy!
+
+### Option B — Deploy on Render
 
 1. Push this project folder to your **private** GitHub repository (e.g., `birthday-special`).
 2. In **Render Dashboard** (`https://dashboard.render.com`), click **New + → Blueprint** (or **New + → Web Service**) and connect your repository.

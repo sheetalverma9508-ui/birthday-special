@@ -21,7 +21,7 @@ import secrets
 import socketserver
 import sys
 import time
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlparse
 
 try:
     from zoneinfo import ZoneInfo
@@ -31,7 +31,7 @@ except Exception:
     IST_TZ = timezone(timedelta(hours=5, minutes=30), "IST")
 
 ROOT = pathlib.Path(__file__).resolve().parent
-PROTECTED_DIR = ROOT / "protected"
+PROTECTED_DIR = ROOT / "api" / "_protected"
 PROTECTED_JS_DIR = PROTECTED_DIR / "js"
 PROTECTED_DATA_DIR = PROTECTED_DIR / "data"
 PROTECTED_MEDIA_DIR = PROTECTED_DIR / "media"
@@ -40,20 +40,13 @@ SURPRISE_DATA_PATH = PROTECTED_DATA_DIR / "surprise-content.json"
 DEFAULT_VIDEO_NAME = "birthday-video.mp4"
 
 DEFAULT_UNLOCK_AT_IST = "2026-12-25T00:00:00+05:30"
-EPHEMERAL_SECRET = secrets.token_hex(32)
 MAX_VIDEO_BYTES = 250 * 1024 * 1024  # 250 MB
+VERCEL_RANGE_CAP_BYTES = 1536 * 1024  # 1.5 MB per range chunk for Vercel 4.5MB limit
 
 mimetypes.add_type("video/mp4", ".mp4")
 mimetypes.add_type("audio/mpeg", ".mp3")
 mimetypes.add_type("audio/mp4", ".m4a")
 mimetypes.add_type("audio/webm", ".webm")
-
-
-def get_session_secret() -> bytes:
-    val = os.environ.get("SESSION_SECRET", "").strip()
-    if not val:
-        val = EPHEMERAL_SECRET
-    return val.encode("utf-8")
 
 
 def get_expected_secret_code() -> str:
@@ -70,6 +63,15 @@ def get_unlock_datetime() -> datetime:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=IST_TZ)
     return dt.astimezone(IST_TZ)
+
+
+def get_session_secret() -> bytes:
+    val = os.environ.get("SESSION_SECRET", "").strip()
+    if not val:
+        # Deterministic across stateless serverless containers when SESSION_SECRET isn't explicitly set
+        seed = f"{get_expected_secret_code()}:{get_unlock_datetime().isoformat()}:wish-for-my-love-v1"
+        val = hashlib.sha256(seed.encode("utf-8")).hexdigest()
+    return val.encode("utf-8")
 
 
 def get_now_ist() -> datetime:
@@ -156,12 +158,15 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
         return cookie
 
     def _is_https(self) -> bool:
-        return self.headers.get("X-Forwarded-Proto", "").lower() == "https"
+        return (
+            self.headers.get("X-Forwarded-Proto", "").lower() == "https"
+            or bool(os.environ.get("VERCEL"))
+        )
 
     def _is_localhost(self) -> bool:
-        if os.environ.get("RENDER", "").lower() == "true":
+        if os.environ.get("RENDER", "").lower() == "true" or os.environ.get("VERCEL"):
             return False
-        client_ip = self.client_address[0]
+        client_ip = self.client_address[0] if self.client_address else ""
         host = (self.headers.get("Host") or "").split(":")[0].lower()
         return client_ip in ("127.0.0.1", "::1") and host in ("localhost", "127.0.0.1")
 
@@ -250,7 +255,12 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
                     self.end_headers()
                     return
                 end = min(end, total_size - 1)
+                if os.environ.get("VERCEL"):
+                    end = min(end, start + VERCEL_RANGE_CAP_BYTES - 1)
                 status = 206
+        elif os.environ.get("VERCEL") and total_size > VERCEL_RANGE_CAP_BYTES:
+            end = VERCEL_RANGE_CAP_BYTES - 1
+            status = 206
 
         length = end - start + 1
         self.send_response(status)
@@ -285,8 +295,15 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
         raw = self.rfile.read(length) if length > 0 else b"{}"
         return json.loads(raw.decode("utf-8"))
 
+    def _get_clean_path(self) -> str:
+        parsed = urlparse(self.path)
+        qs = parse_qs(parsed.query)
+        if "__route" in qs and qs["__route"]:
+            return qs["__route"][0].split("?", 1)[0]
+        return parsed.path
+
     def do_HEAD(self):
-        clean_path = self.path.split("?", 1)[0]
+        clean_path = self._get_clean_path()
         if clean_path.startswith("/api/media/"):
             if not self._can_access_protected():
                 self.send_response(403)
@@ -298,10 +315,20 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
         super().do_HEAD()
 
     def do_GET(self):
-        clean_path = self.path.split("?", 1)[0]
+        clean_path = self._get_clean_path()
 
         # Block direct static reads of protected/private directories
-        blocked_prefixes = ("/protected", "/data", "/media", "/server.py", "/studio_server.py", "/build.py", "/render.yaml")
+        blocked_prefixes = (
+            "/api/_protected",
+            "/protected",
+            "/data",
+            "/media",
+            "/server.py",
+            "/studio_server.py",
+            "/build.py",
+            "/render.yaml",
+            "/vercel.json",
+        )
         if any(clean_path == p or clean_path.startswith(p + "/") for p in blocked_prefixes):
             self._send_json(403, {"ok": False, "error": "Forbidden"})
             return
@@ -388,7 +415,7 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        clean_path = self.path.split("?", 1)[0]
+        clean_path = self._get_clean_path()
 
         if clean_path == "/api/unlock":
             if not is_date_unlocked():

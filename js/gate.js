@@ -151,6 +151,7 @@
       cache: "no-store"
     })
       .then(function (res) {
+        if (!res.ok) throw new Error("Server status returned HTTP " + res.status);
         return res.json();
       })
       .then(function (status) {
@@ -175,6 +176,13 @@
       })
       .catch(function (err) {
         console.error("Failed to check surprise status:", err);
+        var loading = $("gateLoadingView");
+        if (loading) {
+          var p = loading.querySelector(".gate-loading-text");
+          if (p) {
+            p.textContent = "Could not connect to the surprise server. Please refresh in a moment ❤️";
+          }
+        }
       });
   }
 
