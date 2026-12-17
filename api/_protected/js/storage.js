@@ -136,7 +136,7 @@
       return mergeWithDefaults(defaults, emb);
     }
 
-    if (global.__SERVER_SURPRISE_DATA__ && !global.__CREATOR_ACTIVE__) {
+    if (global.__SERVER_SURPRISE_DATA__) {
       return mergeWithDefaults(defaults, deepClone(global.__SERVER_SURPRISE_DATA__));
     }
 
@@ -145,9 +145,6 @@
       if (raw) {
         var parsed = JSON.parse(raw);
         return mergeWithDefaults(defaults, parsed);
-      }
-      if (global.__SERVER_SURPRISE_DATA__) {
-        return mergeWithDefaults(defaults, deepClone(global.__SERVER_SURPRISE_DATA__));
       }
       return defaults;
     } catch (e) {
