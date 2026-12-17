@@ -1902,39 +1902,46 @@
       });
     }
 
+    function uploadMainBirthdayVideo(file, cb) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".mp4") && file.type !== "video/mp4") {
+        showToast("Please select an MP4 (.mp4) video file.");
+        return;
+      }
+      showToast("Uploading birthday video (" + Math.max(1, Math.round(file.size / 1048576)) + " MB)… 🎥");
+      fetch("/api/creator/video", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Filename": file.name
+        },
+        body: file
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) throw new Error(data.error || "Video upload failed");
+            return data;
+          });
+        })
+        .then(function (data) {
+          global.__SERVER_VIDEO_INFO__ = Object.assign({}, data.video || {}, { cacheBust: Date.now() });
+          renderBirthdayVideo();
+          if (typeof cb === "function") cb();
+          showToast("Birthday video uploaded! 🎥❤️");
+        })
+        .catch(function (err) {
+          showToast(err.message || "Could not upload video.");
+        });
+    }
+
+    global.__uploadMainBirthdayVideo = uploadMainBirthdayVideo;
+
     if (uploadInput) {
       uploadInput.addEventListener("change", function (e) {
         var file = e.target.files && e.target.files[0];
         e.target.value = "";
-        if (!file) return;
-        if (!file.name.toLowerCase().endsWith(".mp4") && file.type !== "video/mp4") {
-          showToast("Please select an MP4 (.mp4) video file.");
-          return;
-        }
-        showToast("Uploading birthday video (" + Math.round(file.size / 1048576) + " MB)… 🎥");
-        fetch("/api/creator/video", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/octet-stream",
-            "X-Filename": file.name
-          },
-          body: file
-        })
-          .then(function (res) {
-            return res.json().then(function (data) {
-              if (!res.ok) throw new Error(data.error || "Video upload failed");
-              return data;
-            });
-          })
-          .then(function (data) {
-            global.__SERVER_VIDEO_INFO__ = Object.assign({}, data.video || {}, { cacheBust: Date.now() });
-            renderBirthdayVideo();
-            showToast("Birthday video uploaded! 🎥❤️");
-          })
-          .catch(function (err) {
-            showToast(err.message || "Could not upload video.");
-          });
+        uploadMainBirthdayVideo(file);
       });
     }
   }
@@ -2349,6 +2356,10 @@
 
       renderAll();
       initScrollAndProgress();
+
+      if (creatorActive) {
+        setMode(true);
+      }
 
       updateCountdown();
       countdownTimer = setInterval(updateCountdown, 1000);

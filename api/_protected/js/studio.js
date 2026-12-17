@@ -113,8 +113,16 @@
   }
 
   function renderVideosTab(container, st) {
+    var mainVid = global.__SERVER_VIDEO_INFO__ || { exists: false };
     var html =
-      '<h4 class="font-serif" style="margin:0 0 8px;font-size:1.35rem;color:var(--gold);">🎬 Short Videos</h4>' +
+      '<div class="studio-recorder-box" style="margin-bottom:18px;">' +
+      '<h4 class="font-serif" style="margin:0 0 6px;font-size:1.35rem;color:var(--gold);">🎥 Main Birthday Video (.mp4)</h4>' +
+      '<p class="share-desc" style="margin:0 0 12px;">For the <strong>"A Little Video Just For You ❤️"</strong> section. Current status: <strong>' +
+      (mainVid.exists ? "Uploaded (" + Math.max(1, Math.round((mainVid.sizeBytes || 0) / 1048576)) + " MB) ✅" : "Not uploaded yet") +
+      "</strong></p>" +
+      '<label class="btn btn-gold btn-sm upload-label">🎥 Upload Birthday Video (.mp4)<input type="file" id="studioMainVideoUpload" accept="video/mp4,.mp4" hidden /></label>' +
+      "</div>" +
+      '<h4 class="font-serif" style="margin:0 0 8px;font-size:1.35rem;color:var(--gold);">🎬 Scrapbook Short Videos</h4>' +
       '<p class="share-desc" style="margin-top:0;">Upload short cute clips (.mp4, .mov, .webm). Tip: keep clips under ~15–20 MB each so they load fast on his phone!</p>' +
       '<div style="margin-bottom:14px;">' +
       '<label class="btn btn-primary btn-sm upload-label">🎬 Upload Short Video(s)<input type="file" id="studioVideoUpload" accept="video/*" multiple hidden /></label>' +
@@ -138,6 +146,13 @@
     html += "</div>";
     container.innerHTML = html;
 
+    $("studioMainVideoUpload").addEventListener("change", function (e) {
+      var file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (file && typeof global.__uploadMainBirthdayVideo === "function") {
+        global.__uploadMainBirthdayVideo(file, renderTab);
+      }
+    });
     $("studioVideoUpload").addEventListener("change", function (e) {
       ctx.handleVideoFiles(e.target.files, renderTab);
     });
