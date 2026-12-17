@@ -176,12 +176,14 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
         return bool(os.environ.get("CREATOR_ACCESS_KEY", "").strip())
 
     def _is_creator_authorized(self) -> bool:
-        if self._is_localhost():
-            cookies = self._get_cookies()
-            if "love_creator" in cookies and cookies["love_creator"].value == "1":
-                return True
-            if self.headers.get("X-Creator-Local") == "1":
-                return True
+        cookies = self._get_cookies()
+        if "love_creator" in cookies:
+            payload = verify_token(cookies["love_creator"].value)
+            if payload and payload.get("creator") is True:
+                if self._is_localhost() or os.environ.get("CREATOR_ACCESS_KEY", "").strip():
+                    return True
+        if self._is_localhost() and self.headers.get("X-Creator-Local") == "1":
+            return True
         key = os.environ.get("CREATOR_ACCESS_KEY", "").strip()
         if key:
             hdr = self.headers.get("X-Creator-Key", "").strip()
@@ -363,7 +365,8 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
                     "unlockAtMs": int(unlock_ist.timestamp() * 1000),
                     "unlockAtIso": unlock_ist.isoformat(),
                     "remainingMs": remaining_ms,
-                    "creatorAvailable": self._is_creator_available(),
+                    "creatorAvailable": self._is_localhost(),
+                    "creatorKeyConfigured": bool(os.environ.get("CREATOR_ACCESS_KEY", "").strip()),
                     "creatorActive": creator_on,
                 },
             )
@@ -383,6 +386,7 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
                     "savedData": saved_data,
                     "video": get_video_info(),
                     "creatorActive": self._is_creator_authorized(),
+                    "creatorCanEdit": self._is_localhost() and self._is_creator_authorized(),
                 },
             )
             return
@@ -468,12 +472,17 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
                 except Exception:
                     body = {}
                 if not key or not hmac.compare_digest(str(body.get("key", "")).strip(), key):
-                    self._send_json(403, {"ok": False, "error": "Creator mode disabled on public deployment"})
+                    self._send_json(403, {"ok": False, "error": "Invalid creator key."})
                     return
+            now_ts = int(time.time())
+            ctoken = sign_token({"creator": True, "iat": now_ts, "exp": now_ts + 7 * 86400})
+            cookie_flags = "HttpOnly; Path=/; SameSite=Lax; Max-Age=604800"
+            if self._is_https():
+                cookie_flags += "; Secure"
             self._send_json(
                 200,
                 {"ok": True},
-                extra_headers=[("Set-Cookie", "love_creator=1; HttpOnly; Path=/; SameSite=Lax")],
+                extra_headers=[("Set-Cookie", f"love_creator={ctoken}; {cookie_flags}")],
             )
             return
 

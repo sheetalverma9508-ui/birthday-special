@@ -329,11 +329,140 @@
     "quote": "If I could give you one gift that lasts forever, it would be the ability to see yourself through my eyes. You would finally understand how special, beautiful, and precious you are to me.",
     "heading": "Happy Birthday, my love. \u2764\ufe0f",
     "subtext": "You are one of the most beautiful blessings in my life. Thank you for being you. I love you more than words can explain.",
-    "hiddenSurprise": "No matter where life takes us or how many Decembers pass, my heart will always have a home with you. Happy Birthday & Merry Christmas, my forever favorite person. I love you endlessly! \u2764\ufe0f\ud83c\udf84\ud83c\udf82"
+    "hiddenSurprise": "No matter where life takes us or how many Decembers pass, my heart will always have a home with you. Happy Birthday & Merry Christmas, my forever favorite person. I love you endlessly! \u2764\ufe0f\ud83c\udf84\ud83c\udf82",
+    "finalButtonText": "You reached the end, but not my love \u2764\ufe0f",
+    "finalScreenTitle": "Happy Birthday, My Favorite Person \u2764\ufe0f",
+    "finalScreenMessage": "Happy Birthday to my favorite person. You are my happiness, my comfort, my beautiful blessing, and one of the best things that ever happened to me. I wish I could wrap all my love and give it to you today. I love you, always."
+  },
+  "quizMeta": {
+    "rewardTitle": "Your Birthday Reward Voucher \ud83c\udf9f\ufe0f\u2764\ufe0f",
+    "rewardMessage": "Redeemable anytime for one giant warm hug, your favorite treat, and a cozy movie night where you pick everything! I love you endlessly."
+  },
+  "videos": [],
+  "voiceSectionCaption": "Listen to my voice whenever you miss me.",
+  "voiceMessages": [],
+  "nicknames": [
+    {
+      "id": "nk-1",
+      "name": "My Favorite Person",
+      "meaning": "Because out of everyone in the world, my heart always picks you."
+    },
+    {
+      "id": "nk-2",
+      "name": "Sweetheart",
+      "meaning": "For how gentle, caring, and warm you always are with me."
+    },
+    {
+      "id": "nk-3",
+      "name": "My Safe Place",
+      "meaning": "Because one hug from you makes every worry go quiet."
+    },
+    {
+      "id": "nk-4",
+      "name": "Christmas Miracle",
+      "meaning": "Born on 25 December \u2014 the greatest gift I ever received."
+    }
+  ],
+  "insideJokes": [
+    {
+      "id": "ij-1",
+      "title": "Our Uncontrollable Laughs",
+      "date": "",
+      "story": "Those random moments where we look at each other and burst into laughter without even saying a word."
+    },
+    {
+      "id": "ij-2",
+      "title": "The Endless 'No, You Hang Up First' Vibes",
+      "date": "",
+      "story": "Saying goodnight and somehow still talking for another forty-five minutes."
+    }
+  ],
+  "wishes": [
+    {
+      "id": "w-1",
+      "title": "Endless Peace & Joy",
+      "text": "May this year bring you calm mornings, proud moments, and every reason to smile from the bottom of your heart."
+    },
+    {
+      "id": "w-2",
+      "title": "All Your Dreams Coming True",
+      "text": "I pray every goal you're quietly working toward turns into something even brighter than you imagined."
+    },
+    {
+      "id": "w-3",
+      "title": "Another Year Together",
+      "text": "My favorite wish of all is getting to celebrate many more December 25ths right beside you."
+    }
+  ],
+  "songs": [
+    {
+      "id": "sg-1",
+      "title": "Our Cozy Night Song",
+      "artist": "Add your favorite song title",
+      "url": "",
+      "note": "Every time this plays, I instantly think of you \u2764\ufe0f"
+    }
+  ],
+  "surpriseButtons": [
+    {
+      "id": "sb-1",
+      "label": "I have something to tell you",
+      "emoji": "\ud83d\udc8c",
+      "title": "Just Between Us\u2026",
+      "message": "No matter how busy or ordinary a day gets, you are still my favorite thought every single morning and night. Thank you for being mine. \u2764\ufe0f",
+      "mediaKey": "",
+      "photo": ""
+    },
+    {
+      "id": "sb-2",
+      "label": "Click if you miss me",
+      "emoji": "\ud83e\udec2",
+      "title": "Sending You a Giant Hug",
+      "message": "Close your eyes for three seconds and pretend I'm holding you tight right now. I miss you just as much \u2014 and I'm counting down until I see your smile again!",
+      "mediaKey": "",
+      "photo": ""
+    },
+    {
+      "id": "sb-3",
+      "label": "One secret about us",
+      "emoji": "\ud83e\udd2b",
+      "title": "My Little Secret",
+      "message": "I still smile at my phone like an idiot whenever your name pops up on my screen. You still give me butterflies \u2014 every single time.",
+      "mediaKey": "",
+      "photo": ""
+    },
+    {
+      "id": "sb-4",
+      "label": "Your birthday gift",
+      "emoji": "\ud83c\udf81",
+      "title": "A Little Sneak Peek",
+      "message": "Today is all about celebrating YOU! Scroll down to the Birthday Gift Box for your special reveal \u2014 and know my biggest gift is always loving you wholeheartedly.",
+      "mediaKey": "",
+      "photo": ""
+    },
+    {
+      "id": "sb-5",
+      "label": "You haven't seen everything yet",
+      "emoji": "\u2728",
+      "title": "Keep Exploring, Love!",
+      "message": "Every section below has hidden hearts, memories, and a special final screen waiting at the very end. Take your time \u2014 I made every detail for you. \ud83c\udf84\u2764\ufe0f",
+      "mediaKey": "",
+      "photo": ""
+    }
+  ],
+  "giftReveal": {
+    "title": "Your Special Birthday Gift \ud83c\udf81",
+    "prompt": "Tap the wrapped gift box to unwrap your birthday surprise!",
+    "mode": "message",
+    "message": "Happy Birthday, my love! Today and every day, you deserve to be spoiled, celebrated, and reminded how deeply you are cherished. Here is to your brightest year yet \u2014 with me cheering right beside you! \ud83c\udf82\u2764\ufe0f\ud83c\udf84",
+    "caption": "Wrapped with all my love for 25 December \u2728",
+    "mediaKey": "",
+    "mediaSrc": "",
+    "mediaMime": ""
   },
   "privacy": {
     "passcodeEnabled": false,
-    "passcode": "",
+    "passcode": "2517",
     "passcodeHint": "Your special date or our favorite word \u2764\ufe0f"
   },
   "keepsakes": []

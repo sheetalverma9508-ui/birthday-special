@@ -132,6 +132,27 @@
     </button>
   </div>
 
+  <!-- Private Creator Preview Login (Only opened via ?studio=1 when CREATOR_ACCESS_KEY is set) -->
+  <div class="passcode-gate hidden" id="creatorKeyModal" role="dialog" aria-modal="true" aria-labelledby="creatorKeyTitle">
+    <div class="passcode-card glass-card">
+      <div class="passcode-icon">✨🔐</div>
+      <h2 id="creatorKeyTitle" class="font-serif">Creator Preview Access</h2>
+      <p class="passcode-hint">Enter your private CREATOR_ACCESS_KEY to preview your live surprise before December 25.</p>
+      <form id="creatorKeyForm" class="passcode-form" autocomplete="off">
+        <input
+          type="password"
+          id="creatorKeyInput"
+          class="input-field"
+          placeholder="Enter Creator Access Key…"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn btn-gold btn-glow">Preview Live Website ✨</button>
+      </form>
+      <p class="passcode-error hidden" id="creatorKeyError">Incorrect creator key.</p>
+    </div>
+  </div>
+
   <!-- Protected Birthday Surprise Website mounts here ONLY after server unlock -->
   <div id="surpriseAppMount" class="hidden"></div>
 

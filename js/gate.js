@@ -57,6 +57,7 @@
         global.__SERVER_SURPRISE_DATA__ = bundle.savedData || null;
         global.__SERVER_VIDEO_INFO__ = bundle.video || { exists: false };
         global.__CREATOR_ACTIVE__ = Boolean(bundle.creatorActive);
+        global.__CREATOR_CAN_EDIT__ = Boolean(bundle.creatorCanEdit);
 
         var mount = $("surpriseAppMount");
         mount.innerHTML = bundle.html || "";
@@ -70,7 +71,7 @@
             var gate = $("gateScreen");
             if (gate) gate.classList.add("hidden");
             mount.classList.remove("hidden");
-            if (global.__CREATOR_ACTIVE__) {
+            if (global.__CREATOR_CAN_EDIT__) {
               document.body.classList.remove("is-locked-scroll");
             }
           };
@@ -135,14 +136,24 @@
     var exitBtn = $("exitLocalCreatorBtn");
     if (!bar || !enterBtn || !exitBtn) return;
 
-    if (!status.creatorAvailable) {
+    var canShowBar = Boolean(status.creatorAvailable || status.creatorActive);
+    if (!canShowBar) {
       bar.classList.add("hidden");
       return;
     }
 
     bar.classList.remove("hidden");
-    enterBtn.classList.toggle("hidden", Boolean(status.creatorActive));
+    enterBtn.classList.toggle("hidden", !status.creatorAvailable || Boolean(status.creatorActive));
     exitBtn.classList.toggle("hidden", !status.creatorActive);
+  }
+
+  function maybeShowRemoteCreatorLogin(status) {
+    if (status.creatorActive || status.creatorAvailable || !status.creatorKeyConfigured) return;
+    var params = new URLSearchParams(window.location.search || "");
+    if (params.get("studio") === "1" || params.get("preview") === "1") {
+      var modal = $("creatorKeyModal");
+      if (modal) modal.classList.remove("hidden");
+    }
   }
 
   function checkStatus() {
@@ -161,6 +172,8 @@
           mountProtectedSurprise(false);
           return;
         }
+
+        maybeShowRemoteCreatorLogin(status);
 
         if (status.phase === "countdown") {
           showGateView("countdownGateView");
@@ -258,8 +271,31 @@
     if (exitBtn) {
       exitBtn.addEventListener("click", function () {
         fetch("/api/creator/exit", { method: "POST", credentials: "same-origin" }).then(function () {
-          window.location.reload();
+          window.location.href = window.location.pathname;
         });
+      });
+    }
+
+    var creatorKeyForm = $("creatorKeyForm");
+    if (creatorKeyForm) {
+      creatorKeyForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var keyVal = ($("creatorKeyInput").value || "").trim();
+        var errEl = $("creatorKeyError");
+        errEl.classList.add("hidden");
+        fetch("/api/creator/enter", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: keyVal })
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("Invalid key");
+            window.location.href = window.location.pathname;
+          })
+          .catch(function () {
+            errEl.classList.remove("hidden");
+          });
       });
     }
   }

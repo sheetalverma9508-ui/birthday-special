@@ -2290,11 +2290,12 @@
   function bootstrap() {
     state = global.LoveStorage.loadStateSync();
 
-    // Hide Creator Studio UI completely unless authorized in local Creator mode
+    // Hide Creator Studio edit UI unless authorized for local editing
     var creatorActive = Boolean(global.__CREATOR_ACTIVE__);
+    var creatorCanEdit = Boolean(global.__CREATOR_CAN_EDIT__);
     var creatorBar = $("creatorBar");
     var footerTrigger = $("footerCreatorTrigger");
-    if (!creatorActive && typeof global.__SERVER_VIDEO_INFO__ !== "undefined") {
+    if (!creatorCanEdit && typeof global.__SERVER_VIDEO_INFO__ !== "undefined") {
       document.body.classList.add("is-gift-export");
       if (creatorBar) creatorBar.classList.add("hidden");
       if (footerTrigger) footerTrigger.classList.add("hidden");
@@ -2312,7 +2313,7 @@
       bindExtraSectionEvents();
       initShareModal();
 
-      if (creatorActive && global.LoveStudio) {
+      if (creatorCanEdit && global.LoveStudio) {
         global.LoveStudio.init({
           getState: function () { return state; },
           persistState: persistState,
@@ -2348,7 +2349,7 @@
       }
       if (footerTrigger && creatorBar) {
         footerTrigger.addEventListener("click", function () {
-          if (creatorActive || typeof global.__SERVER_VIDEO_INFO__ === "undefined") {
+          if (creatorCanEdit || typeof global.__SERVER_VIDEO_INFO__ === "undefined") {
             creatorBar.classList.remove("hidden");
           }
         });
@@ -2357,7 +2358,7 @@
       renderAll();
       initScrollAndProgress();
 
-      if (creatorActive) {
+      if (creatorCanEdit) {
         setMode(true);
       }
 
