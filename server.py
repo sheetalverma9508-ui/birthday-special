@@ -52,8 +52,8 @@ def get_expected_secret_code() -> str:
     env_code = os.environ.get("BIRTHDAY_SECRET_CODE", "").strip()
     if env_code:
         return env_code
-    # Local development fallback when env var is not configured
-    return "2512"
+    # Default fallback when env var is not configured
+    return "2517"
 
 
 def get_unlock_datetime() -> datetime:
@@ -534,8 +534,8 @@ def main():
     bind_host = "0.0.0.0" if os.environ.get("PORT") or os.environ.get("RENDER") else "127.0.0.1"
     if not os.environ.get("BIRTHDAY_SECRET_CODE", "").strip():
         sys.stderr.write(
-            "[WARNING] BIRTHDAY_SECRET_CODE environment variable is not set. "
-            "Using local fallback code '2512'. Set BIRTHDAY_SECRET_CODE on Render!\n"
+            "[INFO] BIRTHDAY_SECRET_CODE environment variable is not set. "
+            "Using default secret code '2517'.\n"
         )
     server = ReusableThreadingServer((bind_host, port), LoveSurpriseHandler)
     print(f"Wish For My Love server running at http://{bind_host}:{port} (IST unlock: {get_unlock_datetime().isoformat()})")
