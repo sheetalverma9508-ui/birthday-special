@@ -803,22 +803,26 @@
     });
   }
 
-  function openTimelineEditor(idx) {
+  function openTimelineEditor(idx, onDone) {
     var isNew = idx === null || idx === undefined;
     var item = isNew
-      ? { id: "tl-" + Date.now(), date: "", title: "", story: "", photo: "" }
+      ? { id: "tl-" + Date.now(), date: "", dateIso: "", title: "", story: "", photo: "" }
       : state.timeline[idx];
 
     openFormEditor(
       isNew ? "Add a Memory Moment" : "Edit Memory Moment",
       [
-        { name: "date", label: "Date (optional)", type: "text", value: item.date || "", placeholder: "e.g., October 12" },
+        { name: "datePick", label: "Pick Date (optional)", type: "date", value: item.dateIso || "" },
+        { name: "date", label: "Or Custom Date / Chapter Label", type: "text", value: item.date || "", placeholder: "e.g., October 12 or Chapter One" },
         { name: "title", label: "Moment Title", type: "text", value: item.title, required: true },
         { name: "story", label: "Short Story", type: "textarea", value: item.story, required: true },
         { name: "photo", label: "Optional Photo", type: "file", accept: "image/*" }
       ],
       function (values, filesMap) {
-        item.date = values.date || "";
+        item.dateIso = values.datePick || "";
+        item.date = values.datePick && global.LoveStudio
+          ? global.LoveStudio.formatDateDisplay(values.datePick)
+          : (values.date || "");
         item.title = values.title;
         item.story = values.story;
 
@@ -826,13 +830,14 @@
           if (isNew) state.timeline.push(item);
           persistState();
           renderTimeline();
+          if (typeof onDone === "function") onDone();
           showToast("Timeline updated 🫶");
         };
 
         if (filesMap.photo) {
           return global.LoveStorage.processImageFile(filesMap.photo).then(function (dataUrl) {
             var mediaKey = item.mediaKey || "media_" + item.id;
-            return global.LoveStorage.saveMedia(mediaKey, dataUrl).then(function () {
+            return global.LoveStorage.saveMedia(mediaKey, dataUrl, { type: "image/jpeg" }).then(function () {
               item.mediaKey = mediaKey;
               item.photo = dataUrl;
               finish();
@@ -935,12 +940,73 @@
   }
 
   /* =========================================================
-     5. LETTER FROM MY HEART
+     5. LETTER FROM MY HEART (WITH TYPING ANIMATION & REPLAY)
      ========================================================= */
+  function stopLetterTyping(showFull) {
+    if (letterTypingTimer) {
+      clearTimeout(letterTypingTimer);
+      letterTypingTimer = null;
+    }
+    isLetterTyping = false;
+    var skipBtn = $("skipLetterTypingBtn");
+    if (skipBtn) skipBtn.classList.add("hidden");
+    if (showFull && $("letterBody")) {
+      $("letterBody").textContent = state.letter.body || "";
+    }
+  }
+
+  function startLetterTyping() {
+    var bodyEl = $("letterBody");
+    var skipBtn = $("skipLetterTypingBtn");
+    if (!bodyEl) return;
+
+    stopLetterTyping(false);
+    var fullText = String(state.letter.body || "");
+    if (!fullText) return;
+
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      bodyEl.textContent = fullText;
+      return;
+    }
+
+    isLetterTyping = true;
+    if (skipBtn) skipBtn.classList.remove("hidden");
+    bodyEl.innerHTML = "";
+
+    var textNode = document.createTextNode("");
+    var cursor = document.createElement("span");
+    cursor.className = "typing-cursor";
+    bodyEl.appendChild(textNode);
+    bodyEl.appendChild(cursor);
+
+    var pos = 0;
+    var stepSize = fullText.length > 500 ? 3 : 2;
+    function typeNext() {
+      if (!isLetterTyping) return;
+      pos = Math.min(fullText.length, pos + stepSize);
+      textNode.nodeValue = fullText.slice(0, pos);
+      if (pos < fullText.length) {
+        var ch = fullText.charAt(pos - 1);
+        var delay = (ch === "." || ch === "!" || ch === "?" || ch === "\n") ? 75 : 22;
+        letterTypingTimer = setTimeout(typeNext, delay);
+      } else {
+        stopLetterTyping(true);
+        if (global.LoveEffects) {
+          var rect = bodyEl.getBoundingClientRect();
+          global.LoveEffects.burstAt(rect.left + rect.width / 2, Math.max(120, rect.top + 80), 10);
+        }
+      }
+    }
+    typeNext();
+  }
+
   function renderLetter() {
     $("letterSectionTitle").textContent = state.letter.title + " 💌";
     $("letterGreeting").textContent = state.letter.greeting;
-    $("letterBody").textContent = state.letter.body;
+    if (!isLetterTyping) {
+      $("letterBody").textContent = state.letter.body;
+    }
     $("letterClosing").textContent = state.letter.closing;
   }
 
@@ -951,18 +1017,23 @@
 
     env.classList.add("is-open");
     if (ev && ev.clientX) {
-      global.LoveEffects.burstAt(ev.clientX, ev.clientY, 14);
+      global.LoveEffects.burstAt(ev.clientX, ev.clientY, 16);
+    } else if (global.LoveEffects) {
+      var rect = env.getBoundingClientRect();
+      global.LoveEffects.burstAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 16);
     }
 
     setTimeout(function () {
       paper.classList.remove("hidden");
       paper.classList.add("animate-reveal");
+      startLetterTyping();
     }, 620);
   }
 
   function readLetterAgain() {
     var env = $("mainEnvelope");
     var paper = $("letterPaper");
+    stopLetterTyping(false);
     paper.classList.add("hidden");
     paper.classList.remove("animate-reveal");
     env.classList.remove("is-open");
@@ -973,7 +1044,7 @@
   }
 
   /* =========================================================
-     6. OPEN WHEN ENVELOPES
+     6. OPEN WHEN ENVELOPES (LOCKED-LOOKING REVEALS)
      ========================================================= */
   function renderOpenWhen() {
     var grid = $("openWhenGrid");
@@ -987,15 +1058,38 @@
       card.setAttribute("tabindex", "0");
 
       card.innerHTML =
+        '<span class="open-when-lock-badge">' + (opened ? "🔓 Opened" : "🔒 Sealed") + "</span>" +
         '<div class="open-when-icon">' + (opened ? "💌" : "✉️") + "</div>" +
         '<h3 class="open-when-title">' + escapeHtml(item.title) + "</h3>" +
-        '<div class="open-when-status">' + (opened ? "Opened ❤️ Tap to read again" : "Tap to break seal ✨") + "</div>" +
+        '<div class="open-when-status">' + (opened ? "Opened ❤️ Tap to read again" : "Tap to unlock envelope ✨") + "</div>" +
         (isEditMode
           ? '<div class="reason-edit-bar" style="justify-content:center;margin-top:12px;">' +
             '<button type="button" class="mini-btn" data-ow-edit="' + idx + '">✏️ Edit</button>' +
             '<button type="button" class="mini-btn mini-btn--danger" data-ow-del="' + idx + '">🗑️</button>' +
             "</div>"
           : "");
+
+      function triggerOpen(e) {
+        openedEnvelopes.add(item.id);
+        if (global.LoveEffects) {
+          var rect = card.getBoundingClientRect();
+          global.LoveEffects.burstAt(
+            e && e.clientX ? e.clientX : rect.left + rect.width / 2,
+            e && e.clientY ? e.clientY : rect.top + rect.height / 2,
+            12
+          );
+        }
+        $("openWhenModalTitle").textContent = item.title;
+        $("openWhenModalBody").textContent = item.message;
+        var modalCard = $("openWhenModal").querySelector(".modal-card");
+        if (modalCard) {
+          modalCard.classList.remove("animate-reveal");
+          void modalCard.offsetWidth;
+          modalCard.classList.add("animate-reveal");
+        }
+        openModal("openWhenModal");
+        renderOpenWhen();
+      }
 
       card.addEventListener("click", function (e) {
         var editBtn = e.target.closest("[data-ow-edit]");
@@ -1012,19 +1106,21 @@
           renderOpenWhen();
           return;
         }
-        openedEnvelopes.add(item.id);
-        global.LoveEffects.burstAt(e.clientX, e.clientY, 10);
-        $("openWhenModalTitle").textContent = item.title;
-        $("openWhenModalBody").textContent = item.message;
-        openModal("openWhenModal");
-        renderOpenWhen();
+        triggerOpen(e);
+      });
+
+      card.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          triggerOpen(e);
+        }
       });
 
       grid.appendChild(card);
     });
   }
 
-  function openOpenWhenEditor(idx) {
+  function openOpenWhenEditor(idx, onDone) {
     var isNew = idx === null || idx === undefined;
     var item = isNew ? { id: "ow-" + Date.now(), title: "Open when ", message: "" } : state.openWhen[idx];
     openFormEditor(
@@ -1039,13 +1135,14 @@
         if (isNew) state.openWhen.push(item);
         persistState();
         renderOpenWhen();
+        if (typeof onDone === "function") onDone();
         showToast("Envelope saved 💌");
       }
     );
   }
 
   /* =========================================================
-     7. CUTE COUPLE QUIZ
+     7. CUTE COUPLE QUIZ (DYNAMIC QUESTIONS & REWARD VOUCHER)
      ========================================================= */
   function renderQuiz() {
     var container = $("quizContainer");
@@ -1053,16 +1150,24 @@
     var questions = state.quiz || [];
 
     if (!questions.length) {
-      container.innerHTML = "<p>No quiz questions yet. Add one in Edit Mode!</p>";
+      container.innerHTML = "<p>No quiz questions yet. Add one in Edit My Website!</p>";
       return;
     }
 
     if (quizState.finished) {
+      var qMeta = state.quizMeta || {};
+      var rewardTitle = qMeta.rewardTitle || "Your Birthday Reward Voucher 🎟️❤️";
+      var rewardMsg = qMeta.rewardMessage || "Redeemable anytime for one giant warm hug, your favorite treat, and a cozy movie night where you pick everything!";
+
       container.innerHTML =
         '<div class="quiz-result animate-reveal">' +
         '<div class="quiz-result-hearts">🥰❤️🎄</div>' +
         '<div class="quiz-result-score">You remembered ' + quizState.score + " of " + questions.length + " sweet moments</div>" +
         '<p class="quiz-result-message">"No matter how many answers you get right, you will always have a special place in my heart. ❤️"</p>' +
+        '<div class="quiz-reward-voucher">' +
+        "<h4>" + escapeHtml(rewardTitle) + "</h4>" +
+        "<p>" + escapeHtml(rewardMsg) + "</p>" +
+        "</div>" +
         '<button type="button" class="btn btn-gold" id="replayQuizBtn">Play Again ✨</button>' +
         "</div>";
 
@@ -1073,11 +1178,15 @@
       return;
     }
 
+    if (quizState.index >= questions.length) {
+      quizState.index = 0;
+    }
+
     var q = questions[quizState.index];
     var html =
       '<div class="quiz-progress-row">' +
       "<span>Question " + (quizState.index + 1) + " of " + questions.length + "</span>" +
-      "<span>Our Cute Couple Quiz</span>" +
+      "<span>Our Memories Quiz</span>" +
       "</div>" +
       '<h3 class="quiz-question">' + escapeHtml(q.question) + "</h3>" +
       '<div class="quiz-options">';
@@ -1098,7 +1207,7 @@
         '<div class="quiz-reaction animate-reveal">' +
         "<p style='margin:0 0 12px;'>" + escapeHtml(q.reaction || "Every memory with you is my favorite ❤️") + "</p>" +
         '<button type="button" class="btn btn-primary btn-sm" id="quizNextBtn">' +
-        (quizState.index + 1 < questions.length ? "Next Question →" : "See Sweet Result ❤️") +
+        (quizState.index + 1 < questions.length ? "Next Question →" : "See Sweet Result & Reward ❤️") +
         "</button>" +
         "</div>";
     }
@@ -1137,56 +1246,113 @@
 
   function openQuizEditorModal() {
     var form = $("editorModalForm");
-    $("editorModalTitle").textContent = "Customize Couple Quiz";
-    form.innerHTML = "";
+    $("editorModalTitle").textContent = "Customize Memories Quiz & Reward";
+    var draftQuestions = global.LoveStorage.deepClone(state.quiz || []);
+    var qMeta = state.quizMeta || {};
 
-    (state.quiz || []).forEach(function (q, idx) {
-      var box = document.createElement("div");
-      box.className = "glass-card";
-      box.style.padding = "14px";
-      box.style.marginBottom = "10px";
-      box.innerHTML =
-        '<div class="form-group"><label>Question ' + (idx + 1) + '</label>' +
-        '<input class="input-field" name="q_' + idx + '" value="' + escapeHtml(q.question) + '" required /></div>' +
-        '<div class="form-group"><label>Options (comma separated, or one per line)</label>' +
-        '<textarea class="textarea-field" style="min-height:80px" name="opts_' + idx + '">' +
-        escapeHtml((q.options || []).join("\n")) +
-        "</textarea></div>" +
-        '<div class="form-group"><label>Favorite Option # (1 to 4)</label>' +
-        '<input type="number" min="1" max="6" class="input-field" name="ans_' + idx + '" value="' +
-        ((Number(q.correctIndex) || 0) + 1) + '" /></div>' +
-        '<div class="form-group"><label>Sweet Reaction Note</label>' +
-        '<input class="input-field" name="react_' + idx + '" value="' + escapeHtml(q.reaction || "") + '" /></div>';
-      form.appendChild(box);
-    });
+    function renderQuizEditorRows() {
+      form.innerHTML = "";
 
-    var actions = document.createElement("div");
-    actions.className = "form-actions";
-    actions.innerHTML =
-      '<button type="button" class="btn btn-soft" data-close-modal="editorModal">Cancel</button>' +
-      '<button type="submit" class="btn btn-primary">Save Quiz ❤️</button>';
-    form.appendChild(actions);
+      var rewardBox = document.createElement("div");
+      rewardBox.className = "glass-card";
+      rewardBox.style.padding = "14px";
+      rewardBox.style.marginBottom = "12px";
+      rewardBox.innerHTML =
+        '<div class="form-group"><label>End-of-Quiz Reward Title</label>' +
+        '<input class="input-field" name="rewardTitle" value="' + escapeHtml(qMeta.rewardTitle || "Your Birthday Reward Voucher 🎟️❤️") + '" required /></div>' +
+        '<div class="form-group"><label>End-of-Quiz Reward Message</label>' +
+        '<textarea class="textarea-field" style="min-height:70px" name="rewardMessage" required>' +
+        escapeHtml(qMeta.rewardMessage || "") + "</textarea></div>";
+      form.appendChild(rewardBox);
 
-    form.onsubmit = function (e) {
-      e.preventDefault();
-      var fd = new FormData(form);
-      state.quiz.forEach(function (q, idx) {
-        q.question = fd.get("q_" + idx) || q.question;
-        var rawOpts = String(fd.get("opts_" + idx) || "")
-          .split(/\n/)
-          .map(function (s) { return s.trim(); })
-          .filter(Boolean);
-        if (rawOpts.length >= 2) q.options = rawOpts;
-        q.correctIndex = Math.max(0, Math.min(q.options.length - 1, (Number(fd.get("ans_" + idx)) || 1) - 1));
-        q.reaction = fd.get("react_" + idx) || "";
+      draftQuestions.forEach(function (q, idx) {
+        var box = document.createElement("div");
+        box.className = "glass-card";
+        box.style.padding = "14px";
+        box.style.marginBottom = "10px";
+        box.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<strong style="color:var(--gold);">Question ' + (idx + 1) + "</strong>" +
+          (draftQuestions.length > 1
+            ? '<button type="button" class="mini-btn mini-btn--danger" data-q-del="' + idx + '">🗑️ Remove</button>'
+            : "") +
+          "</div>" +
+          '<div class="form-group"><label>Question</label>' +
+          '<input class="input-field" name="q_' + idx + '" value="' + escapeHtml(q.question) + '" required /></div>' +
+          '<div class="form-group"><label>Answer Choices (one per line)</label>' +
+          '<textarea class="textarea-field" style="min-height:80px" name="opts_' + idx + '">' +
+          escapeHtml((q.options || []).join("\n")) +
+          "</textarea></div>" +
+          '<div class="form-group"><label>Sweetest / Correct Option # (1 to 4)</label>' +
+          '<input type="number" min="1" max="6" class="input-field" name="ans_' + idx + '" value="' +
+          ((Number(q.correctIndex) || 0) + 1) + '" /></div>' +
+          '<div class="form-group"><label>Cute Reaction After Answering</label>' +
+          '<input class="input-field" name="react_' + idx + '" value="' + escapeHtml(q.reaction || "") + '" /></div>';
+        form.appendChild(box);
       });
-      persistState();
-      quizState = { index: 0, score: 0, answered: false, selectedIdx: -1, finished: false };
-      renderQuiz();
-      closeModal("editorModal");
-      showToast("Quiz updated 🥰");
-    };
 
+      var addRow = document.createElement("div");
+      addRow.style.marginBottom = "10px";
+      addRow.innerHTML = '<button type="button" class="btn btn-soft btn-sm" id="addQuizQuestionBtn">➕ Add Another Question</button>';
+      form.appendChild(addRow);
+
+      var actions = document.createElement("div");
+      actions.className = "form-actions";
+      actions.innerHTML =
+        '<button type="button" class="btn btn-soft" data-close-modal="editorModal">Cancel</button>' +
+        '<button type="submit" class="btn btn-primary">Save Quiz &amp; Reward ❤️</button>';
+      form.appendChild(actions);
+
+      function syncDraftFromInputs() {
+        var fd = new FormData(form);
+        qMeta.rewardTitle = fd.get("rewardTitle") || qMeta.rewardTitle;
+        qMeta.rewardMessage = fd.get("rewardMessage") || qMeta.rewardMessage;
+        draftQuestions.forEach(function (q, idx) {
+          q.question = fd.get("q_" + idx) || q.question;
+          var rawOpts = String(fd.get("opts_" + idx) || "")
+            .split(/\n/)
+            .map(function (s) { return s.trim(); })
+            .filter(Boolean);
+          if (rawOpts.length >= 2) q.options = rawOpts;
+          q.correctIndex = Math.max(0, Math.min(q.options.length - 1, (Number(fd.get("ans_" + idx)) || 1) - 1));
+          q.reaction = fd.get("react_" + idx) || "";
+        });
+      }
+
+      form.querySelectorAll("[data-q-del]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          syncDraftFromInputs();
+          draftQuestions.splice(Number(btn.getAttribute("data-q-del")), 1);
+          renderQuizEditorRows();
+        });
+      });
+
+      $("addQuizQuestionBtn").addEventListener("click", function () {
+        syncDraftFromInputs();
+        draftQuestions.push({
+          id: "q-" + Date.now(),
+          question: "New sweet question about us?",
+          options: ["Option 1", "Option 2", "Option 3", "All of the above ❤️"],
+          correctIndex: 3,
+          reaction: "Aww, I love how well you remember us! ❤️"
+        });
+        renderQuizEditorRows();
+      });
+
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        syncDraftFromInputs();
+        state.quizMeta = Object.assign({}, state.quizMeta || {}, qMeta);
+        state.quiz = draftQuestions;
+        persistState();
+        quizState = { index: 0, score: 0, answered: false, selectedIdx: -1, finished: false };
+        renderQuiz();
+        closeModal("editorModal");
+        showToast("Quiz & reward updated 🥰");
+      };
+    }
+
+    renderQuizEditorRows();
     openModal("editorModal");
   }
 
@@ -1289,6 +1455,10 @@
     $("finaleHeading").textContent = state.finale.heading;
     $("finaleSubtext").textContent = state.finale.subtext;
     $("hiddenSurpriseText").textContent = state.finale.hiddenSurprise;
+    if ($("finalLoveExperienceBtn")) {
+      $("finalLoveExperienceBtn").textContent =
+        state.finale.finalButtonText || "You reached the end, but not my love ❤️";
+    }
   }
 
   /* =========================================================
@@ -1656,12 +1826,15 @@
     document.querySelectorAll("[data-edit-target='finale']").forEach(function (btn) {
       btn.addEventListener("click", function () {
         openFormEditor(
-          "Edit Final Surprise",
+          "Edit Final Surprise & Final Screen",
           [
             { name: "quote", label: "Opening Quote", type: "textarea", value: state.finale.quote, required: true },
             { name: "heading", label: "Main Heading", type: "text", value: state.finale.heading, required: true },
             { name: "subtext", label: "Subtext", type: "textarea", value: state.finale.subtext, required: true },
-            { name: "hiddenSurprise", label: "Hidden Message ('One Last Surprise 🎁')", type: "textarea", value: state.finale.hiddenSurprise, required: true }
+            { name: "hiddenSurprise", label: "Hidden Message ('One Last Little Note 🎁')", type: "textarea", value: state.finale.hiddenSurprise, required: true },
+            { name: "finalButtonText", label: "Final Button Label", type: "text", value: state.finale.finalButtonText || "You reached the end, but not my love ❤️", required: true },
+            { name: "finalScreenTitle", label: "Final Screen Heading", type: "text", value: state.finale.finalScreenTitle || "Happy Birthday, My Favorite Person ❤️", required: true },
+            { name: "finalScreenMessage", label: "Final Screen Love Message", type: "textarea", value: state.finale.finalScreenMessage || "", required: true }
           ],
           function (values) {
             state.finale = Object.assign({}, state.finale, values);
@@ -1763,6 +1936,11 @@
       }
     });
     $("readLetterAgainBtn").addEventListener("click", readLetterAgain);
+    if ($("skipLetterTypingBtn")) {
+      $("skipLetterTypingBtn").addEventListener("click", function () {
+        stopLetterTyping(true);
+      });
+    }
     $("editLetterBtn").addEventListener("click", function () {
       openFormEditor(
         "Edit Love Letter",
@@ -1829,7 +2007,8 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
-        ["photoModal", "keepsakeModal", "openWhenModal", "editorModal", "shareModal"].forEach(closeModal);
+        ["photoModal", "keepsakeModal", "openWhenModal", "editorModal", "shareModal", "surpriseModal", "studioHubModal"].forEach(closeModal);
+        if ($("finalLoveOverlay")) $("finalLoveOverlay").classList.add("hidden");
       } else if (!$("photoModal").classList.contains("hidden")) {
         if (e.key === "ArrowLeft") {
           photoViewer.index -= 1;
@@ -1983,11 +2162,24 @@
     });
   }
 
+  function formatAudioTime(sec) {
+    if (!isFinite(sec) || sec < 0) return "0:00";
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return m + ":" + String(s).padStart(2, "0");
+  }
+
   function renderVoiceMessages() {
     var stage = $("voicePlayerStage");
     var cap = $("voiceSectionCaption");
     if (!stage) return;
-    if (cap && state.voiceSectionCaption) cap.textContent = state.voiceSectionCaption;
+    if (cap) cap.textContent = state.voiceSectionCaption || "Listen to my voice whenever you miss me.";
+
+    if (voiceRuntime.audioEl) {
+      voiceRuntime.audioEl.pause();
+      voiceRuntime.audioEl = null;
+    }
+    voiceRuntime.isPlaying = false;
 
     var msgs = state.voiceMessages || [];
     if (!msgs.length) {
@@ -1995,7 +2187,7 @@
         '<div style="padding:18px;text-align:center;">' +
         '<div style="font-size:2.2rem;margin-bottom:8px;">🎙️❤️</div>' +
         '<p class="font-serif" style="font-size:1.3rem;margin:0 0 6px;">A quiet space waiting for my voice note</p>' +
-        '<p style="margin:0;color:var(--cream-muted);font-size:0.9rem;">Listen whenever you miss me — record or upload a voice note in Creator Studio.</p>' +
+        '<p style="margin:0;color:var(--cream-muted);font-size:0.9rem;">Listen to my voice whenever you miss me — record or upload a voice note in Edit My Website.</p>' +
         "</div>";
       return;
     }
@@ -2004,45 +2196,102 @@
     var active = msgs[voiceRuntime.activeIdx];
 
     var bars = "";
-    for (var b = 0; b < 18; b++) bars += '<span class="waveform-bar"></span>';
+    var barHeights = [28, 52, 74, 42, 86, 60, 34, 78, 92, 50, 64, 82, 44, 70, 56, 88, 38, 62, 46, 72];
+    for (var b = 0; b < barHeights.length; b++) {
+      bars += '<span class="waveform-bar" style="height:' + barHeights[b] + '%"></span>';
+    }
 
     var html =
-      '<div class="voice-player-card' + (voiceRuntime.isPlaying ? " is-playing" : "") + '">' +
-      '<h3 class="font-serif" style="margin:0 0 6px;font-size:1.45rem;">' + escapeHtml(active.title || "Voice Message") + "</h3>" +
-      '<p style="margin:0 0 14px;color:var(--cream-muted);">' + escapeHtml(active.caption || "") + "</p>" +
-      '<div class="voice-waveform" aria-hidden="true">' + bars + "</div>" +
-      '<audio controls playsinline src="' + escapeHtml(active.dataUrl || "") + '" style="width:100%;max-width:460px;margin-top:12px;"></audio>';
+      '<div class="voice-player-card" id="voicePlayerCard">' +
+      '<div class="voice-player-top">' +
+      '<button type="button" class="voice-play-btn" id="voicePlayToggleBtn" aria-label="Play voice message">▶️</button>' +
+      '<div class="voice-meta">' +
+      '<h3 class="voice-title">' + escapeHtml(active.title || "Voice Message") + "</h3>" +
+      '<p class="voice-sub">' + escapeHtml(active.caption || state.voiceSectionCaption || "Listen to my voice whenever you miss me.") + "</p>" +
+      "</div>" +
+      "</div>" +
+      '<div class="waveform-bars" aria-hidden="true">' + bars + "</div>" +
+      '<div class="voice-progress-row">' +
+      '<span id="voiceCurTime">0:00</span>' +
+      '<input type="range" class="voice-seek" id="voiceSeekBar" min="0" max="100" value="0" aria-label="Seek voice message" />' +
+      '<span id="voiceDurTime">' + escapeHtml(active.durationText || "0:00") + "</span>" +
+      "</div>" +
+      '<audio id="voiceHiddenAudio" preload="metadata" playsinline src="' + escapeHtml(active.dataUrl || "") + '"></audio>';
 
     if (msgs.length > 1) {
-      html += '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;">';
+      html += '<div class="voice-playlist">';
       msgs.forEach(function (m, i) {
         html +=
-          '<button type="button" class="btn btn-sm ' + (i === voiceRuntime.activeIdx ? "btn-gold" : "btn-soft") + '" data-voice-pick="' + i + '">' +
-          escapeHtml(m.title || "Note " + (i + 1)) + "</button>";
+          '<button type="button" class="voice-chip-btn' + (i === voiceRuntime.activeIdx ? " active" : "") + '" data-voice-pick="' + i + '">' +
+          "🎙️ " + escapeHtml(m.title || "Note " + (i + 1)) + "</button>";
       });
       html += "</div>";
     }
     html += "</div>";
     stage.innerHTML = html;
 
-    var audioEl = stage.querySelector("audio");
-    if (audioEl) {
+    var audioEl = $("voiceHiddenAudio");
+    var playBtn = $("voicePlayToggleBtn");
+    var card = $("voicePlayerCard");
+    var seekBar = $("voiceSeekBar");
+    var curEl = $("voiceCurTime");
+    var durEl = $("voiceDurTime");
+    voiceRuntime.audioEl = audioEl;
+
+    if (audioEl && playBtn) {
+      playBtn.addEventListener("click", function () {
+        if (audioEl.paused) {
+          audioEl.play().catch(function () {
+            showToast("Tap again to play voice message 🎙️");
+          });
+        } else {
+          audioEl.pause();
+        }
+      });
+
+      audioEl.addEventListener("loadedmetadata", function () {
+        if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+          durEl.textContent = formatAudioTime(audioEl.duration);
+        }
+      });
+
+      audioEl.addEventListener("timeupdate", function () {
+        curEl.textContent = formatAudioTime(audioEl.currentTime);
+        if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+          seekBar.value = String(Math.round((audioEl.currentTime / audioEl.duration) * 100));
+        }
+      });
+
+      seekBar.addEventListener("input", function () {
+        if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+          audioEl.currentTime = (Number(seekBar.value) / 100) * audioEl.duration;
+        }
+      });
+
       audioEl.addEventListener("play", function () {
         if (global.LoveAudio && global.LoveAudio.isPlaying()) global.LoveAudio.stop();
         voiceRuntime.isPlaying = true;
-        var card = stage.querySelector(".voice-player-card");
+        playBtn.textContent = "⏸️";
         if (card) card.classList.add("is-playing");
       });
+
       audioEl.addEventListener("pause", function () {
         voiceRuntime.isPlaying = false;
-        var card = stage.querySelector(".voice-player-card");
+        playBtn.textContent = "▶️";
+        if (card) card.classList.remove("is-playing");
+      });
+
+      audioEl.addEventListener("ended", function () {
+        voiceRuntime.isPlaying = false;
+        playBtn.textContent = "▶️";
+        seekBar.value = "0";
         if (card) card.classList.remove("is-playing");
       });
     }
+
     stage.querySelectorAll("[data-voice-pick]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         voiceRuntime.activeIdx = Number(btn.getAttribute("data-voice-pick"));
-        voiceRuntime.isPlaying = false;
         renderVoiceMessages();
       });
     });
@@ -2062,20 +2311,39 @@
     else if (aboutTab === "wishes") list = state.wishes || [];
     else if (aboutTab === "songs") list = state.songs || [];
 
+    if (!list.length) {
+      grid.innerHTML =
+        '<div class="glass-card" style="grid-column:1/-1;padding:24px;text-align:center;color:var(--cream-muted);">' +
+        "Nothing added here yet — open <strong>Edit My Website</strong> to add your own! ❤️</div>";
+      return;
+    }
+
     list.forEach(function (item) {
       var card = document.createElement("div");
-      card.className = "about-card glass-card";
+      card.className = "about-card";
       if (aboutTab === "nicknames") {
-        card.innerHTML = '<div class="about-emoji">🥰</div><h3 class="font-serif">' + escapeHtml(item.name) + '</h3><p>' + escapeHtml(item.meaning) + "</p>";
+        card.innerHTML =
+          '<span class="about-card-kicker">🥰 Cute Nickname</span>' +
+          '<h3 class="about-card-title">' + escapeHtml(item.name) + "</h3>" +
+          '<p class="about-card-body">' + escapeHtml(item.meaning) + "</p>";
       } else if (aboutTab === "jokes") {
-        card.innerHTML = '<div class="about-emoji">😂</div>' + (item.date ? '<div class="polaroid-date" style="color:var(--gold);">' + escapeHtml(item.date) + "</div>" : "") + '<h3 class="font-serif">' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.story) + "</p>";
+        card.innerHTML =
+          '<span class="about-card-kicker">😂 ' + escapeHtml(item.date || "Inside Joke") + "</span>" +
+          '<h3 class="about-card-title">' + escapeHtml(item.title) + "</h3>" +
+          '<p class="about-card-body">' + escapeHtml(item.story) + "</p>";
       } else if (aboutTab === "wishes") {
-        card.innerHTML = '<div class="about-emoji">🎂</div><h3 class="font-serif">' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.text) + "</p>";
+        card.innerHTML =
+          '<span class="about-card-kicker">🎂 Birthday Wish</span>' +
+          '<h3 class="about-card-title">' + escapeHtml(item.title) + "</h3>" +
+          '<p class="about-card-body">' + escapeHtml(item.text) + "</p>";
       } else {
         card.innerHTML =
-          '<div class="about-emoji">🎵</div><h3 class="font-serif">' + escapeHtml(item.title) + (item.artist ? " — " + escapeHtml(item.artist) : "") + "</h3>" +
-          '<p>' + escapeHtml(item.note || "") + "</p>" +
-          (item.url ? '<a class="btn btn-soft btn-sm" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer" style="margin-top:8px;">Listen 🎧</a>' : "");
+          '<span class="about-card-kicker">🎵 ' + escapeHtml(item.artist || "Our Song") + "</span>" +
+          '<h3 class="about-card-title">' + escapeHtml(item.title) + "</h3>" +
+          '<p class="about-card-body">' + escapeHtml(item.note || "") + "</p>" +
+          (item.url
+            ? '<a class="btn btn-soft btn-sm song-link-btn" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer">🎧 Listen to Song</a>'
+            : "");
       }
       grid.appendChild(card);
     });
@@ -2097,45 +2365,107 @@
       global.LoveEffects.burstAt(
         ev && ev.clientX ? ev.clientX : rect.left + rect.width / 2,
         ev && ev.clientY ? ev.clientY : rect.top + rect.height / 2,
-        20
+        24
       );
     }
     setTimeout(function () {
       box.classList.remove("is-shaking");
+      box.classList.add("is-unwrapped");
       var g = state.giftReveal || {};
-      var html = '<div class="glass-card" style="padding:26px 22px;max-width:580px;margin:0 auto;">';
+      var html = "";
       if (g.mediaSrc) {
         if ((g.mediaMime || "").indexOf("video/") === 0) {
-          html += '<video controls playsinline src="' + escapeHtml(g.mediaSrc) + '" style="width:100%;max-height:320px;border-radius:12px;margin-bottom:14px;"></video>';
+          html += '<video controls playsinline src="' + escapeHtml(g.mediaSrc) + '"></video>';
         } else {
-          html += '<img src="' + escapeHtml(g.mediaSrc) + '" alt="Birthday Gift" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-bottom:14px;" />';
+          html += '<img src="' + escapeHtml(g.mediaSrc) + '" alt="Birthday Gift" />';
         }
       }
       html +=
-        '<p class="font-serif" style="font-size:1.3rem;margin:0 0 10px;">' + escapeHtml(g.message || "") + "</p>" +
-        (g.caption ? '<p class="font-cursive" style="font-size:1.5rem;color:var(--gold);margin:0;">' + escapeHtml(g.caption) + "</p>" : "") +
-        "</div>";
+        '<p class="font-serif" style="font-size:1.35rem;line-height:1.6;margin:0 0 10px;">' + escapeHtml(g.message || "") + "</p>" +
+        (g.caption ? '<p class="font-cursive" style="font-size:1.6rem;color:var(--gold);margin:0;">' + escapeHtml(g.caption) + "</p>" : "");
       rev.innerHTML = html;
       rev.classList.remove("hidden");
       rev.classList.add("animate-reveal");
     }, 480);
   }
 
-  function openGiftRevealEditor() {
+  function openGiftRevealEditor(onDone) {
     var g = state.giftReveal || {};
     openFormEditor(
       "Customize Birthday Gift Box",
       [
         { name: "title", label: "Section Heading", type: "text", value: g.title || "", required: true },
         { name: "prompt", label: "Prompt Under Heading", type: "text", value: g.prompt || "" },
-        { name: "message", label: "Gift Reveal Message", type: "textarea", value: g.message || "", required: true },
-        { name: "caption", label: "Sweet Bottom Note", type: "text", value: g.caption || "" }
+        { name: "message", label: "Birthday Surprise Message", type: "textarea", value: g.message || "", required: true },
+        { name: "caption", label: "Sweet Bottom Note", type: "text", value: g.caption || "" },
+        { name: "giftMedia", label: "Optional Surprise Photo or Short Video", type: "file", accept: "image/*,video/*" }
       ],
-      function (vals) {
+      function (vals, filesMap) {
         state.giftReveal = Object.assign({}, g, vals);
-        persistState();
-        renderGiftReveal();
-        showToast("Birthday gift box updated 🎁");
+        var finish = function () {
+          persistState();
+          renderGiftReveal();
+          if (typeof onDone === "function") onDone();
+          showToast("Birthday gift box updated 🎁");
+        };
+
+        var file = filesMap && filesMap.giftMedia;
+        if (file) {
+          var isVideo = file.type && file.type.indexOf("video/") === 0;
+          var readerP = isVideo
+            ? global.LoveStorage.readFileAsDataUrl(file)
+            : global.LoveStorage.processImageFile(file);
+          return readerP.then(function (dataUrl) {
+            var mediaKey = "media_gift_reveal";
+            var mime = isVideo ? (file.type || "video/mp4") : "image/jpeg";
+            return global.LoveStorage.saveMedia(mediaKey, dataUrl, { name: file.name, type: mime }).then(function () {
+              state.giftReveal.mediaKey = mediaKey;
+              state.giftReveal.mediaSrc = dataUrl;
+              state.giftReveal.mediaMime = mime;
+              finish();
+            });
+          });
+        }
+        finish();
+      }
+    );
+  }
+
+  function openSurpriseButtonEditor(idx, onDone) {
+    var items = state.surpriseButtons || [];
+    var sb = items[idx];
+    if (!sb) return;
+    openFormEditor(
+      "Edit Surprise Button #" + (idx + 1),
+      [
+        { name: "label", label: "Button Text", type: "text", value: sb.label || "", required: true },
+        { name: "emoji", label: "Emoji", type: "text", value: sb.emoji || "💌" },
+        { name: "title", label: "Popup Heading", type: "text", value: sb.title || "", required: true },
+        { name: "message", label: "Surprise Message", type: "textarea", value: sb.message || "", required: true },
+        { name: "photo", label: "Optional Surprise Photo", type: "file", accept: "image/*" }
+      ],
+      function (vals, filesMap) {
+        sb.label = vals.label;
+        sb.emoji = vals.emoji || "💌";
+        sb.title = vals.title;
+        sb.message = vals.message;
+        var finish = function () {
+          persistState();
+          renderSurpriseButtons();
+          if (typeof onDone === "function") onDone();
+          showToast("Surprise button updated ✨");
+        };
+        if (filesMap && filesMap.photo) {
+          return global.LoveStorage.processImageFile(filesMap.photo).then(function (dataUrl) {
+            var mediaKey = sb.mediaKey || "media_" + sb.id;
+            return global.LoveStorage.saveMedia(mediaKey, dataUrl, { type: "image/jpeg" }).then(function () {
+              sb.mediaKey = mediaKey;
+              sb.photo = dataUrl;
+              finish();
+            });
+          });
+        }
+        finish();
       }
     );
   }
@@ -2149,8 +2479,8 @@
       if (!sb) return;
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "surprise-pill-btn";
-      btn.innerHTML = '<span class="surprise-pill-emoji">' + escapeHtml(sb.emoji || "💌") + "</span><span>" + escapeHtml(sb.label || "Click for a surprise") + "</span>";
+      btn.className = "surprise-trigger-btn";
+      btn.innerHTML = '<span>' + escapeHtml(sb.emoji || "💌") + "</span><span>" + escapeHtml(sb.label || "Click for a surprise") + "</span>";
       btn.addEventListener("click", function (e) {
         if (global.LoveEffects) global.LoveEffects.burstAt(e.clientX, e.clientY, 12);
         $("surpriseModalEmoji").textContent = sb.emoji || "💌";
@@ -2158,7 +2488,7 @@
         $("surpriseModalMessage").textContent = sb.message || "";
         var mediaBox = $("surpriseModalMedia");
         if (sb.photo) {
-          mediaBox.innerHTML = '<img src="' + escapeHtml(sb.photo) + '" alt="" style="max-width:100%;max-height:240px;border-radius:12px;margin-bottom:14px;" />';
+          mediaBox.innerHTML = '<img src="' + escapeHtml(sb.photo) + '" alt="" />';
           mediaBox.classList.remove("hidden");
         } else {
           mediaBox.innerHTML = "";
@@ -2331,6 +2661,7 @@
           openOpenWhenEditor: openOpenWhenEditor,
           openQuizEditorModal: openQuizEditorModal,
           openGiftRevealEditor: openGiftRevealEditor,
+          openSurpriseButtonEditor: openSurpriseButtonEditor,
           openFormEditor: openFormEditor
         });
         var studioHubBtn = $("btnOpenStudioHub");

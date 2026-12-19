@@ -34,7 +34,7 @@
   </div>
 
   <!-- =========================================================
-       SERVER-GATED LANDING: COUNTDOWN (BEFORE DEC 25) OR SECRET CODE (DEC 25)
+       SERVER-GATED LANDING: SECRET CODE SCREEN
        ========================================================= -->
   <section class="gate-screen" id="gateScreen" aria-live="polite">
     <div class="gate-backdrop-stars" aria-hidden="true">
@@ -45,48 +45,13 @@
       <span class="ornament ornament-heart h2">♥</span>
     </div>
 
-    <!-- Loading state while checking server time -->
+    <!-- Loading state while checking server status -->
     <div class="gate-card glass-card" id="gateLoadingView">
       <div class="gate-heart-pulse" aria-hidden="true">❤️</div>
       <p class="gate-loading-text font-serif">Preparing something special…</p>
     </div>
 
-    <!-- 1. Before December 25, 2026 (IST): Countdown Only -->
-    <div class="gate-card glass-card hidden" id="countdownGateView">
-      <div class="opening-pretitle pill-tag">🎄 25 December 2026 • Asia/Kolkata (IST)</div>
-      <h1 class="gate-title font-cursive">Something special is waiting for you ❤️</h1>
-      <p class="gate-subtitle font-serif">
-        A little world of love, memories, and surprises will unlock when your birthday arrives.
-      </p>
-
-      <div class="countdown-lights-bar" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span>
-        <span></span><span></span><span></span><span></span><span></span>
-      </div>
-
-      <div class="countdown-grid gate-countdown-grid">
-        <div class="time-box">
-          <span class="time-val" id="gateCdDays">00</span>
-          <span class="time-label">Days</span>
-        </div>
-        <div class="time-box">
-          <span class="time-val" id="gateCdHours">00</span>
-          <span class="time-label">Hours</span>
-        </div>
-        <div class="time-box">
-          <span class="time-val" id="gateCdMinutes">00</span>
-          <span class="time-label">Minutes</span>
-        </div>
-        <div class="time-box">
-          <span class="time-val" id="gateCdSeconds">00</span>
-          <span class="time-label">Seconds</span>
-        </div>
-      </div>
-
-      <p class="gate-footnote">Come back on December 25, 2026 to open your surprise ✨</p>
-    </div>
-
-    <!-- 2. On/After December 25, 2026 (IST): Secret Code Entry -->
+    <!-- Secret Code Entry -->
     <div class="gate-card glass-card hidden" id="secretCodeGateView">
       <div class="gate-heart-pulse" aria-hidden="true">🔐❤️</div>
       <div class="opening-pretitle pill-tag">🎄 Happy Birthday &amp; Merry Christmas</div>

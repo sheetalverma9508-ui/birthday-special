@@ -1,10 +1,9 @@
 """Production & Local Studio Server for Wish For My Love.
 
 Enforces:
-1. Server-side date gate in Asia/Kolkata (IST) before December 25, 2026.
-2. Server-side secret code verification using BIRTHDAY_SECRET_CODE env var.
-3. Protected delivery of surprise HTML, data, scripts, and MP4 video (with HTTP Range 206 support for mobile).
-4. Local-only Creator Studio endpoints for customizing content and uploading the MP4 birthday video.
+1. Server-side secret code verification using BIRTHDAY_SECRET_CODE env var.
+2. Protected delivery of surprise HTML, data, scripts, and MP4 video (with HTTP Range 206 support for mobile).
+3. Local-only Creator Studio endpoints for customizing content and uploading the MP4 birthday video.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -79,7 +78,7 @@ def get_now_ist() -> datetime:
 
 
 def is_date_unlocked() -> bool:
-    return get_now_ist() >= get_unlock_datetime()
+    return True
 
 
 def sign_token(payload: dict) -> str:
@@ -342,14 +341,9 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
         if clean_path == "/api/status":
             now_ist = get_now_ist()
             unlock_ist = get_unlock_datetime()
-            date_ok = now_ist >= unlock_ist
             creator_on = self._is_creator_authorized()
 
-            if creator_on:
-                phase = "unlocked"
-            elif not date_ok:
-                phase = "countdown"
-            elif self._is_unlocked():
+            if creator_on or self._is_unlocked():
                 phase = "unlocked"
             else:
                 phase = "locked"
@@ -422,17 +416,6 @@ class LoveSurpriseHandler(http.server.SimpleHTTPRequestHandler):
         clean_path = self._get_clean_path()
 
         if clean_path == "/api/unlock":
-            if not is_date_unlocked():
-                self._send_json(
-                    403,
-                    {
-                        "ok": False,
-                        "code": "TOO_EARLY",
-                        "message": "Something special is waiting for you ❤️ Please wait until December 25, 2026!",
-                    },
-                )
-                return
-
             try:
                 data = self._read_json_body()
             except Exception:

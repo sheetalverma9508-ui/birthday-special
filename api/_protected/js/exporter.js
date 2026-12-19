@@ -36,6 +36,13 @@
     downloadBlob("love-story-backup.json", JSON.stringify(payload, null, 2), "application/json");
   }
 
+  function fetchJson(path) {
+    return fetch(path, { credentials: "same-origin", cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("Failed to load " + path);
+      return res.json();
+    });
+  }
+
   function buildPartnerHtmlString(state) {
     if (window.location.protocol === "file:") {
       return Promise.reject(
@@ -48,12 +55,12 @@
     var assetsPromise = Promise.all([
       fetchText("css/theme.css"),
       fetchText("css/animations.css"),
-      fetchText("js/default-data.js"),
-      fetchText("js/storage.js"),
-      fetchText("js/audio.js"),
+      fetchText("/api/protected-js/default-data.js"),
+      fetchText("/api/protected-js/storage.js"),
+      fetchText("/api/protected-js/audio.js"),
       fetchText("js/effects.js"),
-      fetchText("js/app.js"),
-      fetchText("index.html"),
+      fetchText("/api/protected-js/app.js"),
+      fetchJson("/api/surprise-bundle"),
       global.LoveStorage.getAllMediaMap()
     ]);
 
@@ -65,57 +72,88 @@
       var jsAudio = results[4];
       var jsEffects = results[5];
       var jsApp = results[6];
-      var indexHtml = results[7];
+      var bundle = results[7] || {};
       var mediaMap = results[8] || {};
 
-      var cleanState = global.LoveStorage.deepClone(state);
-      cleanState.photos = (cleanState.photos || []).map(function (p) {
-        if (p.mediaKey) {
-          var c = Object.assign({}, p);
-          delete c.src;
-          return c;
+      // Preserve inline media from state into mediaMap if not already in IndexedDB
+      (state.photos || []).forEach(function (p) {
+        if (p.mediaKey && p.src && !mediaMap[p.mediaKey]) {
+          mediaMap[p.mediaKey] = { id: p.mediaKey, dataUrl: p.src, meta: {} };
         }
-        return p;
       });
-      cleanState.timeline = (cleanState.timeline || []).map(function (t) {
-        if (t.mediaKey) {
-          var c = Object.assign({}, t);
-          delete c.photo;
-          return c;
+      (state.videos || []).forEach(function (v) {
+        if (v.mediaKey && v.src && !mediaMap[v.mediaKey]) {
+          mediaMap[v.mediaKey] = { id: v.mediaKey, dataUrl: v.src, meta: {} };
         }
-        return t;
       });
-      cleanState.keepsakes = (cleanState.keepsakes || []).map(function (k) {
-        if (k.mediaKey) {
-          var c = Object.assign({}, k);
-          delete c.dataUrl;
-          return c;
+      (state.voiceMessages || []).forEach(function (vm) {
+        if (vm.mediaKey && vm.dataUrl && !mediaMap[vm.mediaKey]) {
+          mediaMap[vm.mediaKey] = { id: vm.mediaKey, dataUrl: vm.dataUrl, meta: {} };
         }
-        return k;
       });
+      (state.timeline || []).forEach(function (t) {
+        if (t.mediaKey && t.photo && !mediaMap[t.mediaKey]) {
+          mediaMap[t.mediaKey] = { id: t.mediaKey, dataUrl: t.photo, meta: {} };
+        }
+      });
+      (state.keepsakes || []).forEach(function (k) {
+        if (k.mediaKey && k.dataUrl && !mediaMap[k.mediaKey]) {
+          mediaMap[k.mediaKey] = { id: k.mediaKey, dataUrl: k.dataUrl, meta: {} };
+        }
+      });
+      (state.surpriseButtons || []).forEach(function (sb) {
+        if (sb.mediaKey && sb.photo && !mediaMap[sb.mediaKey]) {
+          mediaMap[sb.mediaKey] = { id: sb.mediaKey, dataUrl: sb.photo, meta: {} };
+        }
+      });
+      if (state.giftReveal && state.giftReveal.mediaKey && state.giftReveal.mediaSrc && !mediaMap[state.giftReveal.mediaKey]) {
+        mediaMap[state.giftReveal.mediaKey] = { id: state.giftReveal.mediaKey, dataUrl: state.giftReveal.mediaSrc, meta: {} };
+      }
+
+      var cleanState = global.LoveStorage.stripInlineMedia(state);
 
       var embeddedPayload = {
         state: cleanState,
         media: mediaMap
       };
 
-      var parser = new DOMParser();
-      var doc = parser.parseFromString(indexHtml, "text/html");
+      var doc = document.implementation.createHTMLDocument("Wish For My Love ❤️ — Merry Christmas & Happy Birthday");
+      doc.documentElement.lang = "en";
 
-      doc.querySelectorAll('link[rel="stylesheet"][href^="css/"]').forEach(function (el) {
-        el.remove();
-      });
-      doc.querySelectorAll('script[src^="js/"]').forEach(function (el) {
-        el.remove();
-      });
+      var metaCharset = doc.createElement("meta");
+      metaCharset.setAttribute("charset", "UTF-8");
+      doc.head.appendChild(metaCharset);
 
-      var body = doc.body;
-      body.classList.add("is-gift-export");
-      body.classList.add("mode-preview");
+      var metaVp = doc.createElement("meta");
+      metaVp.name = "viewport";
+      metaVp.content = "width=device-width, initial-scale=1.0, viewport-fit=cover";
+      doc.head.appendChild(metaVp);
+
+      var metaRobots = doc.createElement("meta");
+      metaRobots.name = "robots";
+      metaRobots.content = "noindex, nofollow";
+      doc.head.appendChild(metaRobots);
+
+      var fontLink = doc.createElement("link");
+      fontLink.rel = "stylesheet";
+      fontLink.href = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap";
+      doc.head.appendChild(fontLink);
 
       var styleEl = doc.createElement("style");
       styleEl.textContent = themeCss + "\n" + animCss;
       doc.head.appendChild(styleEl);
+
+      var body = doc.body;
+      body.className = "is-locked-scroll mode-preview is-gift-export";
+      body.innerHTML =
+        '<canvas id="atmosphereCanvas" aria-hidden="true"></canvas>' +
+        '<div class="ambient-glow ambient-glow--top" aria-hidden="true"></div>' +
+        '<div class="ambient-glow ambient-glow--mid" aria-hidden="true"></div>' +
+        '<div class="ambient-glow ambient-glow--bottom" aria-hidden="true"></div>' +
+        '<div class="christmas-lights" aria-hidden="true" id="christmasLights"></div>' +
+        '<div class="progress-bar-wrap" aria-hidden="true"><div class="progress-bar-fill" id="scrollProgressBar"></div></div>' +
+        (bundle.html || "") +
+        '<div class="toast-container" id="toastContainer" aria-live="polite"></div>';
 
       var dataScript = doc.createElement("script");
       dataScript.textContent = "window.__EMBEDDED_GIFT_DATA__ = " + safeJsonForHtml(embeddedPayload) + ";";

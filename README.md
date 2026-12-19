@@ -1,16 +1,12 @@
 # Wish For My Love ❤️ — Christmas & Birthday Surprise Website
 
-A romantic, interactive Christmas & Birthday surprise website built for **25 December 2026 (Asia/Kolkata IST)** with true server-side date & secret code protection.
+A romantic, interactive Christmas & Birthday surprise website built for **25 December 2026** with server-side secret code protection.
 
-## Security & Date-Gating (How It Works)
+## Security & Secret Code Gate (How It Works)
 
-- **Before December 25, 2026 (00:00:00 IST):**
-  - Visitors see **only** the romantic countdown screen (*"Something special is waiting for you ❤️"*).
-  - The secret code input is hidden, and all birthday messages, photos, videos, memories, and surprise scripts are blocked on the server (`403 Forbidden`).
-- **On/After December 25, 2026 (00:00:00 IST):**
-  - Visitors see the secret code screen (*"Your special surprise is ready! Enter our secret code ❤️"*).
-  - The server verifies the entered code against the `BIRTHDAY_SECRET_CODE` environment variable using timing-safe comparison (`hmac.compare_digest`). No secret code is ever hardcoded in frontend JavaScript.
-  - Entering the right code sets a signed `HttpOnly` session cookie and unlocks the full birthday surprise website + the **A Little Video Just For You ❤️** MP4 section.
+- Visitors immediately see the secret code screen (*"Your special surprise is ready! Enter our secret code ❤️"*) without waiting for December 25.
+- The server verifies the entered code against the `BIRTHDAY_SECRET_CODE` environment variable using timing-safe comparison (`hmac.compare_digest`). No secret code is ever hardcoded in frontend JavaScript.
+- Entering the right code sets a signed `HttpOnly` session cookie and unlocks the full birthday surprise website + the **A Little Video Just For You ❤️** MP4 section.
 
 ## Where to Upload Your Birthday Video (`.mp4`)
 

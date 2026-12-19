@@ -374,7 +374,9 @@
       '<div class="form-group"><label>Birthday Love Letter — Greeting</label><input class="input-field" name="letGreet" value="' + ctx.escapeHtml(st.letter.greeting) + '" /></div>' +
       '<div class="form-group"><label>Birthday Love Letter — Main Body</label><textarea class="textarea-field" style="min-height:150px;" name="letBody">' + ctx.escapeHtml(st.letter.body) + "</textarea></div>" +
       '<div class="form-group"><label>Birthday Love Letter — Closing</label><input class="input-field" name="letClose" value="' + ctx.escapeHtml(st.letter.closing) + '" /></div>' +
-      '<div class="form-group"><label>Final Full-Screen Love Message ("You reached the end, but not my love ❤️")</label><textarea class="textarea-field" style="min-height:100px;" name="finalScreenMsg">' + ctx.escapeHtml(st.finale.finalScreenMessage) + "</textarea></div>" +
+      '<div class="form-group"><label>Final Button Text</label><input class="input-field" name="finalBtnText" value="' + ctx.escapeHtml(st.finale.finalButtonText || "You reached the end, but not my love ❤️") + '" /></div>' +
+      '<div class="form-group"><label>Final Screen Heading</label><input class="input-field" name="finalScreenTitle" value="' + ctx.escapeHtml(st.finale.finalScreenTitle || "Happy Birthday, My Favorite Person ❤️") + '" /></div>' +
+      '<div class="form-group"><label>Final Full-Screen Love Message</label><textarea class="textarea-field" style="min-height:100px;" name="finalScreenMsg">' + ctx.escapeHtml(st.finale.finalScreenMessage) + "</textarea></div>" +
       '<button type="submit" class="btn btn-primary">💾 Save All Letters &amp; Messages</button>' +
       "</form>";
 
@@ -386,6 +388,8 @@
       st.letter.greeting = fd.get("letGreet") || st.letter.greeting;
       st.letter.body = fd.get("letBody") || st.letter.body;
       st.letter.closing = fd.get("letClose") || st.letter.closing;
+      st.finale.finalButtonText = fd.get("finalBtnText") || st.finale.finalButtonText;
+      st.finale.finalScreenTitle = fd.get("finalScreenTitle") || st.finale.finalScreenTitle;
       st.finale.finalScreenMessage = fd.get("finalScreenMsg") || st.finale.finalScreenMessage;
       ctx.persistState();
       ctx.renderAll();

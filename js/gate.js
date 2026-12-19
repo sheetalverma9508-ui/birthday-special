@@ -1,11 +1,9 @@
 /* =========================================================
    SERVER-GATED LANDING CONTROLLER
-   - Before Dec 25, 2026 (Asia/Kolkata): Countdown Only
-   - On/After Dec 25, 2026 (Asia/Kolkata): Secret Code Entry
+   - Secret Code Entry (Immediate Access)
    - Unlocked: Loads Protected Birthday Surprise & Video
    ========================================================= */
 (function (global) {
-  var countdownTimer = null;
   var bootPromise = null;
   var PROTECTED_SCRIPTS = [
     "default-data.js",
@@ -21,7 +19,7 @@
   }
 
   function showGateView(viewId) {
-    ["gateLoadingView", "countdownGateView", "secretCodeGateView", "gateUnlockAnimation"].forEach(function (id) {
+    ["gateLoadingView", "secretCodeGateView", "gateUnlockAnimation"].forEach(function (id) {
       var el = $(id);
       if (el) el.classList.toggle("hidden", id !== viewId);
     });
@@ -92,44 +90,6 @@
     return bootPromise;
   }
 
-  function startGateCountdown(serverNowMs, unlockAtMs) {
-    if (countdownTimer) clearInterval(countdownTimer);
-    var clientFetchedAt = Date.now();
-    var reachedZero = false;
-
-    function tick() {
-      var elapsed = Date.now() - clientFetchedAt;
-      var approxNowMs = serverNowMs + elapsed;
-      var diff = unlockAtMs - approxNowMs;
-
-      if (diff <= 0) {
-        $("gateCdDays").textContent = "00";
-        $("gateCdHours").textContent = "00";
-        $("gateCdMinutes").textContent = "00";
-        $("gateCdSeconds").textContent = "00";
-        if (!reachedZero) {
-          reachedZero = true;
-          clearInterval(countdownTimer);
-          setTimeout(checkStatus, 600);
-        }
-        return;
-      }
-
-      var days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      var hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      var mins = Math.floor((diff / (1000 * 60)) % 60);
-      var secs = Math.floor((diff / 1000) % 60);
-
-      $("gateCdDays").textContent = String(days).padStart(2, "0");
-      $("gateCdHours").textContent = String(hours).padStart(2, "0");
-      $("gateCdMinutes").textContent = String(mins).padStart(2, "0");
-      $("gateCdSeconds").textContent = String(secs).padStart(2, "0");
-    }
-
-    tick();
-    countdownTimer = setInterval(tick, 1000);
-  }
-
   function syncCreatorBar(status) {
     var bar = $("localCreatorBar");
     var enterBtn = $("enterLocalCreatorBtn");
@@ -174,17 +134,6 @@
         }
 
         maybeShowRemoteCreatorLogin(status);
-
-        if (status.phase === "countdown") {
-          showGateView("countdownGateView");
-          startGateCountdown(status.serverNowMs, status.unlockAtMs);
-          return;
-        }
-
-        if (countdownTimer) {
-          clearInterval(countdownTimer);
-          countdownTimer = null;
-        }
         showGateView("secretCodeGateView");
       })
       .catch(function (err) {
