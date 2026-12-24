@@ -423,15 +423,7 @@
       "text": "My favorite wish of all is getting to celebrate many more December 25ths right beside you."
     }
   ],
-  "songs": [
-    {
-      "id": "sg-1",
-      "title": "Our Cozy Night Song",
-      "artist": "Add your favorite song title",
-      "url": "",
-      "note": "Every time this plays, I instantly think of you \u2764\ufe0f"
-    }
-  ],
+  "songs": [],
   "surpriseButtons": [
     {
       "id": "sb-1",

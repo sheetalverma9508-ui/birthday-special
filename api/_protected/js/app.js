@@ -276,6 +276,13 @@
     var grid = $("videosGrid");
     if (!grid) return;
     var videos = state.videos || [];
+    var videoTabBtn = document.querySelector('[data-scrapbook-view="videos"]');
+    if (videoTabBtn) {
+      videoTabBtn.classList.toggle("hidden", !videos.length && !isEditMode);
+    }
+    if (!videos.length && !isEditMode && scrapbookView === "videos") {
+      scrapbookView = "swipe";
+    }
     grid.innerHTML = "";
 
     if (!videos.length) {
@@ -2032,13 +2039,21 @@
   }
 
   function renderBirthdayVideo() {
+    var section = $("birthday-video");
     var frame = $("birthdayVideoFrame");
     var empty = $("birthdayVideoEmpty");
     var player = $("birthdayVideoPlayer");
     if (!frame || !empty || !player) return;
 
     var info = global.__SERVER_VIDEO_INFO__ || { exists: false };
-    if (info.exists && info.url) {
+    var hasVideo = Boolean(info.exists && info.url);
+    if (section) {
+      section.classList.toggle("hidden", !hasVideo && !isEditMode);
+    }
+    document.querySelectorAll('a[href="#birthday-video"]').forEach(function (link) {
+      link.classList.toggle("hidden", !hasVideo && !isEditMode);
+    });
+    if (hasVideo) {
       var targetSrc = info.url + (info.cacheBust ? "?v=" + info.cacheBust : "");
       if (player.getAttribute("data-loaded-src") !== targetSrc) {
         player.setAttribute("data-loaded-src", targetSrc);
@@ -2170,6 +2185,7 @@
   }
 
   function renderVoiceMessages() {
+    var section = $("voice-message");
     var stage = $("voicePlayerStage");
     var cap = $("voiceSectionCaption");
     if (!stage) return;
@@ -2182,6 +2198,12 @@
     voiceRuntime.isPlaying = false;
 
     var msgs = state.voiceMessages || [];
+    if (section) {
+      section.classList.toggle("hidden", !msgs.length && !isEditMode);
+    }
+    document.querySelectorAll('a[href="#voice-message"]').forEach(function (link) {
+      link.classList.toggle("hidden", !msgs.length && !isEditMode);
+    });
     if (!msgs.length) {
       stage.innerHTML =
         '<div style="padding:18px;text-align:center;">' +
@@ -2298,18 +2320,55 @@
   }
 
   function renderAboutUs() {
+    var section = $("about-us");
     var grid = $("aboutUsGrid");
     if (!grid) return;
+
+    var tabMap = {
+      nicknames: state.nicknames || [],
+      jokes: state.insideJokes || [],
+      wishes: state.wishes || [],
+      songs: state.songs || []
+    };
+    var tabOrder = ["nicknames", "jokes", "wishes", "songs"];
+    var nonEmptyTabs = tabOrder.filter(function (k) { return tabMap[k].length > 0; });
+
+    if (section) {
+      section.classList.toggle("hidden", !nonEmptyTabs.length && !isEditMode);
+      var titleEl = section.querySelector(".section-title");
+      if (titleEl && !isEditMode) {
+        var labels = [];
+        if (tabMap.nicknames.length) labels.push("Nicknames");
+        if (tabMap.jokes.length) labels.push("Inside Jokes");
+        if (tabMap.wishes.length) labels.push("Wishes");
+        if (tabMap.songs.length) labels.push("Our Songs");
+        if (labels.length > 1) {
+          var last = labels.pop();
+          titleEl.textContent = labels.join(", ") + " & " + last + " 💕";
+        } else if (labels.length === 1) {
+          titleEl.textContent = labels[0] + " 💕";
+        }
+      } else if (titleEl && isEditMode) {
+        titleEl.textContent = "Inside Jokes, Wishes & Our Songs 💕";
+      }
+    }
+    document.querySelectorAll('a[href="#about-us"]').forEach(function (link) {
+      link.classList.toggle("hidden", !nonEmptyTabs.length && !isEditMode);
+    });
+
+    if (!isEditMode && nonEmptyTabs.length && (tabMap[aboutTab] || []).length === 0) {
+      aboutTab = nonEmptyTabs[0];
+    }
+
     document.querySelectorAll("[data-about-tab]").forEach(function (btn) {
-      btn.classList.toggle("active", btn.getAttribute("data-about-tab") === aboutTab);
+      var tabKey = btn.getAttribute("data-about-tab");
+      var hasItems = (tabMap[tabKey] || []).length > 0;
+      btn.classList.toggle("hidden", !hasItems && !isEditMode);
+      btn.classList.toggle("active", tabKey === aboutTab);
     });
     grid.innerHTML = "";
 
-    var list = [];
-    if (aboutTab === "nicknames") list = state.nicknames || [];
-    else if (aboutTab === "jokes") list = state.insideJokes || [];
-    else if (aboutTab === "wishes") list = state.wishes || [];
-    else if (aboutTab === "songs") list = state.songs || [];
+    var list = tabMap[aboutTab] || [];
 
     if (!list.length) {
       grid.innerHTML =
