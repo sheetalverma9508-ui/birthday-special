@@ -43,6 +43,22 @@
     });
   }
 
+  function fetchAsDataUrl(url) {
+    return fetch(url, { credentials: "same-origin" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("Failed to fetch media");
+        return res.blob();
+      })
+      .then(function (blob) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function (e) { resolve(e.target.result); };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      });
+  }
+
   function buildPartnerHtmlString(state) {
     if (window.location.protocol === "file:") {
       return Promise.reject(
@@ -51,6 +67,13 @@
         )
       );
     }
+
+    var vidInfo = global.__SERVER_VIDEO_INFO__ || { exists: false };
+    var videoDataPromise = vidInfo.exists && vidInfo.url
+      ? (vidInfo.url.indexOf("data:") === 0
+          ? Promise.resolve(vidInfo.url)
+          : fetchAsDataUrl(vidInfo.url).catch(function () { return ""; }))
+      : Promise.resolve("");
 
     var assetsPromise = Promise.all([
       fetchText("css/theme.css"),
@@ -61,7 +84,8 @@
       fetchText("js/effects.js"),
       fetchText("/api/protected-js/app.js"),
       fetchJson("/api/surprise-bundle"),
-      global.LoveStorage.getAllMediaMap()
+      global.LoveStorage.getAllMediaMap(),
+      videoDataPromise
     ]);
 
     return assetsPromise.then(function (results) {
@@ -74,6 +98,11 @@
       var jsApp = results[6];
       var bundle = results[7] || {};
       var mediaMap = results[8] || {};
+      var videoDataUrl = results[9] || "";
+
+      if (state.__customAudio && state.__customAudio.dataUrl && !mediaMap["custom_audio"]) {
+        mediaMap["custom_audio"] = state.__customAudio;
+      }
 
       // Preserve inline media from state into mediaMap if not already in IndexedDB
       (state.photos || []).forEach(function (p) {
@@ -156,7 +185,10 @@
         '<div class="toast-container" id="toastContainer" aria-live="polite"></div>';
 
       var dataScript = doc.createElement("script");
-      dataScript.textContent = "window.__EMBEDDED_GIFT_DATA__ = " + safeJsonForHtml(embeddedPayload) + ";";
+      var videoBootstrap = videoDataUrl
+        ? "window.__SERVER_VIDEO_INFO__ = " + safeJsonForHtml({ exists: true, filename: "birthday-video.mp4", url: videoDataUrl }) + ";\n"
+        : "window.__SERVER_VIDEO_INFO__ = { exists: false };\n";
+      dataScript.textContent = videoBootstrap + "window.__EMBEDDED_GIFT_DATA__ = " + safeJsonForHtml(embeddedPayload) + ";";
       body.appendChild(dataScript);
 
       [jsDefault, jsStorage, jsAudio, jsEffects, jsApp].forEach(function (code) {
